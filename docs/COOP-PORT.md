@@ -162,8 +162,22 @@ yet.**
 6. **Stale attributes on reused stubs:** a stub freed and then reused keeps on the player's game any attribute
    the server's copy doesn't serialize.
 7. **Formatting:** csharpier has not been run (not installed here). Run it before any upstream PR.
-8. **Snapshot cost:** the server serializes every player-owned faction every 5 s to detect changes. Measure it with
-   several players. If it is slow, use the dirty flags instead.
+8. **Snapshot cost. Measured and reduced (2026-11-30).** Measured with one server and one player on EtherCat
+   (harness suite `retinues/cost`), for a clan of 18 troops, then 38:
+   - Server capture: 5.0 / 16.2 ms. The 5 s check (nothing changed) cost the same per owner faction, all in one
+     frame.
+   - Payload: 91 / 188 KB (about 4.9 KB a troop), sent whole to every player on each change.
+   - Player's game, applying one snapshot: 223 / 761 ms (about 20 ms a troop).
+   - Items: 1.2 ms and 1.7 KB. Settings: 0.01 ms and 2.5 KB.
+   Extrapolated, not measured: with 8 players of 38 troops each, the 5 s check would cost one server frame about
+   130 ms, and every edit by anyone would stall every player's game for about 0.75 s.
+   Fixes: the server's check now looks at one faction per tick (at most one capture, about 17 ms, in a frame).
+   A player's game applies only troops whose XML changed since it last applied them, and redraws the editor
+   only when something changed. After an edit it ran ahead of the server, it re-applies the troops that edit
+   changed, so the server's version wins whether or not the server made the edit. A one-troop edit should then
+   cost a player's game about 20 ms plus parsing, an estimate the harness checks.
+   Still open: the payload still holds the whole faction, so an edit sends about 190 KB to each player. Sending
+   only changed troops needs a protocol change.
 
 ### What's next
 

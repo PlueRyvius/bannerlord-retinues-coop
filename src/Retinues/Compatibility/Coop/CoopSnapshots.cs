@@ -34,17 +34,27 @@ namespace Retinues.Compatibility.Coop
         private static readonly Dictionary<string, string> LastSent = new(StringComparer.Ordinal);
         private static DateTime _lastCheck = DateTime.MinValue;
 
+        // Server: owner factions the periodic check still has to look at, one per tick.
+        private static readonly Queue<string> ToCheck = new();
+
         // Player's game: the troop ids each faction had in the last snapshot applied.
         private static readonly Dictionary<string, HashSet<string>> KnownIds = new(
             StringComparer.Ordinal
         );
+
+        // Player's game: the XML last applied per troop id and per faction key. A troop or
+        // faction whose XML has not changed since is not applied again: applying is the costly
+        // part (about 20 ms a troop), and a snapshot holds the whole faction.
+        private static readonly Dictionary<string, string> Applied = new(StringComparer.Ordinal);
 
         /// <summary>The session ended: forget what was sent and applied.</summary>
         internal static void Reset()
         {
             Changed.Clear();
             LastSent.Clear();
+            ToCheck.Clear();
             KnownIds.Clear();
+            Applied.Clear();
             _lastCheck = DateTime.MinValue;
         }
 
@@ -67,16 +77,21 @@ namespace Retinues.Compatibility.Coop
             if (broadcast == null || !CoopState.IsServer || Campaign.Current == null)
                 return;
 
-            if (DateTime.UtcNow - _lastCheck > CheckEvery)
+            // The periodic check looks at one faction per tick, so its cost (a full capture,
+            // ~5 to 20 ms a faction) never adds up in one frame however many players there are.
+            if (ToCheck.Count == 0 && DateTime.UtcNow - _lastCheck > CheckEvery)
             {
                 _lastCheck = DateTime.UtcNow;
                 foreach (var faction in OwnerFactions())
                 {
                     var key = KeyOf(faction);
                     if (key != null)
-                        Changed.Add(key);
+                        ToCheck.Enqueue(key);
                 }
             }
+
+            if (ToCheck.Count > 0)
+                Changed.Add(ToCheck.Dequeue());
 
             if (Changed.Count == 0)
                 return;
@@ -194,6 +209,7 @@ namespace Retinues.Compatibility.Coop
             foreach (var troop in TroopsOf(faction))
                 before.Add(troop.StringId);
 
+            var changed = false;
             var ids = new HashSet<string>(StringComparer.Ordinal);
             foreach (var el in root.Elements("Troop"))
             {
@@ -206,13 +222,25 @@ namespace Retinues.Compatibility.Coop
                     continue;
                 }
 
-                troop.Deserialize(xml);
                 ids.Add(id);
+                if (Applied.TryGetValue(id, out var last) && last == xml)
+                    continue;
+
+                troop.Deserialize(xml);
+                Applied[id] = xml;
+                changed = true;
             }
 
             var factionXml = root.Element("Faction")?.Value;
-            if (!string.IsNullOrEmpty(factionXml))
+            if (
+                !string.IsNullOrEmpty(factionXml)
+                && !(Applied.TryGetValue(key, out var lastFaction) && lastFaction == factionXml)
+            )
+            {
                 faction.Deserialize(factionXml);
+                Applied[key] = factionXml;
+                changed = true;
+            }
 
             // Troops the faction no longer uses go back to the stub pool, as on the server.
             foreach (var id in before)
@@ -220,17 +248,61 @@ namespace Retinues.Compatibility.Coop
                 if (ids.Contains(id) || UsedElsewhere(key, id))
                     continue;
 
+                Applied.Remove(id);
                 var troop = WCharacter.Get(id);
                 if (troop != null && troop.IsCustom && troop.IsActiveStub)
                 {
                     troop.IsActiveStub = false;
                     troop.HiddenInEncyclopedia = true;
+                    changed = true;
                 }
             }
             KnownIds[key] = ids;
 
+            if (!changed)
+                return;
+
             WCharacter.InvalidateTroopSourceCaches();
             RefreshEditor(faction);
+        }
+
+        /// <summary>
+        /// Player's game, before an edit it relays runs here: the faction's troops as they are
+        /// now. Pass the result to <see cref="ForgetLocalChanges"/> once the edit has run.
+        /// </summary>
+        internal static Dictionary<string, string> LocalState(IBaseFaction faction)
+        {
+            var state = new Dictionary<string, string>(StringComparer.Ordinal);
+            if (faction == null || !CoopState.IsClient)
+                return state;
+
+            foreach (var troop in TroopsOf(faction))
+                state[troop.StringId] = troop.SerializeAll();
+            state[KeyOf(faction) ?? ""] = faction.SerializeAll();
+            return state;
+        }
+
+        /// <summary>
+        /// Player's game, after an edit ran here ahead of the server: forgets what was applied
+        /// for every troop the edit changed here (and the faction, if it changed), so the
+        /// server's next snapshot applies them again, whether the server made the same edit or
+        /// refused it.
+        /// </summary>
+        internal static void ForgetLocalChanges(
+            IBaseFaction faction,
+            Dictionary<string, string> before
+        )
+        {
+            if (faction == null || before == null)
+                return;
+
+            var after = LocalState(faction);
+            foreach (var kv in after)
+                if (!before.TryGetValue(kv.Key, out var was) || was != kv.Value)
+                    Applied.Remove(kv.Key);
+            foreach (var id in before.Keys)
+                if (!after.ContainsKey(id))
+                    Applied.Remove(id);
         }
 
         private static bool UsedElsewhere(string key, string id)
@@ -243,6 +315,18 @@ namespace Retinues.Compatibility.Coop
 
         private static string StringIdOf(string xml)
         {
+            // The root element's stringId attribute, without parsing the whole troop.
+            const string Attr = " stringId=\"";
+            var end = xml?.IndexOf('>') ?? -1;
+            var at = end < 0 ? -1 : xml.IndexOf(Attr, 0, end, StringComparison.Ordinal);
+            if (at >= 0)
+            {
+                var from = at + Attr.Length;
+                var to = xml.IndexOf('"', from);
+                if (to > from)
+                    return xml.Substring(from, to - from);
+            }
+
             try
             {
                 return (string)XElement.Parse(xml).Attribute("stringId");
