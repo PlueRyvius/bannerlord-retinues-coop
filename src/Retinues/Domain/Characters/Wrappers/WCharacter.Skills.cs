@@ -121,7 +121,11 @@ namespace Retinues.Domain.Characters.Wrappers
         /// </summary>
         public MAttribute<int> MakeSkillAttribute(SkillObject skill) =>
             Attribute(
-                getter: _ => Base.GetSkillValue(skill),
+                getter: _ =>
+                {
+                    EnsureSkillTable(SkillContainer);
+                    return Base.GetSkillValue(skill);
+                },
                 setter: (_, value) => SetBaseSkillValue(skill, value),
                 priority: AttributePriority.Lowest,
                 name: $"Skill_{skill.StringId}"
@@ -129,12 +133,28 @@ namespace Retinues.Domain.Characters.Wrappers
 
         private void SetBaseSkillValue(SkillObject skill, int value)
         {
-            var skills = Reflection.GetFieldValue<MBCharacterSkills>(
-                Base,
-                "DefaultCharacterSkills"
-            );
+            var skills = EnsureSkillTable(SkillContainer);
+            if (skills == null)
+                return;
 
             ((PropertyOwner<SkillObject>)(object)skills.Skills).SetPropertyValue(skill, value);
+        }
+
+        private MBCharacterSkills SkillContainer =>
+            Reflection.GetFieldValue<MBCharacterSkills>(Base, "DefaultCharacterSkills");
+
+        /// <summary>
+        /// Gives a skill container its skill table when it has none. Bannerlord Coop skips
+        /// <see cref="MBCharacterSkills"/>' constructor on a player's game (only its server creates
+        /// skill containers), so a container made there, as a troop's clone makes one, has no table
+        /// and every skill read or write on it throws.
+        /// </summary>
+        internal static MBCharacterSkills EnsureSkillTable(MBCharacterSkills skills)
+        {
+            if (skills != null && skills.Skills == null)
+                Reflection.SetPropertyValue(skills, "Skills", new PropertyOwner<SkillObject>());
+
+            return skills;
         }
 
         // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ //

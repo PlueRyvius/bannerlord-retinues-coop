@@ -128,9 +128,10 @@ yet.**
 
 ### Known gaps in steps 1 to 3 (check in game first)
 
-1. **Coop's blocked constructors.** The player's game now runs each edit locally before the server does. Cloning a
-   troop (add upgrade) may hit constructors Coop blocks on clients (1.x: `MBCharacterSkills`, body properties). If
-   so, skip the local run for those actions: relay them without recording and accept no pop-ups for them.
+1. **Coop's blocked constructors. Fixed for skills (2026-11-30).** Coop skips `MBCharacterSkills`' constructor on
+   players' games, so a troop cloned there (Add upgrade) had no skill table, and the server's snapshot could not set
+   its skills. `WCharacter.EnsureSkillTable` fills it in, as 1.x did; in game the new troop's skills now match the
+   server's. Coop 0.1.8 blocks only `MBBodyProperty`'s StringId setter, not its constructor.
 2. **Local side effects the snapshot doesn't undo:** gold and influence (Coop syncs them from the server, so they
    correct once the server's value changes), `WItem` stocks and unlocks, the shared skill pool. These only drift
    when the server refuses an edit the player's game allowed.

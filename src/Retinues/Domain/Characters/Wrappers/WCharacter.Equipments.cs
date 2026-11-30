@@ -4,6 +4,7 @@ using Retinues.Domain.Equipments.Models;
 using Retinues.Framework.Model.Attributes;
 using Retinues.Utilities;
 using TaleWorlds.Core;
+using TaleWorlds.Library;
 
 namespace Retinues.Domain.Characters.Wrappers
 {
@@ -25,9 +26,11 @@ namespace Retinues.Domain.Characters.Wrappers
 
                 if (roster == null)
                 {
-                    roster = new MBEquipmentRoster();
+                    roster = NewEquipmentRoster();
                     Reflection.SetFieldValue(Base, "_equipmentRoster", roster);
                 }
+                else
+                    EnsureEquipmentList(roster);
 
                 _equipmentRosterCache = new MEquipmentRoster(roster, this);
 
@@ -36,6 +39,26 @@ namespace Retinues.Domain.Characters.Wrappers
 
                 return _equipmentRosterCache;
             }
+        }
+
+        /// <summary>
+        /// A new, empty equipment roster that works on a co-op player's game too.
+        /// </summary>
+        internal static MBEquipmentRoster NewEquipmentRoster() =>
+            EnsureEquipmentList(new MBEquipmentRoster());
+
+        /// <summary>
+        /// Gives an equipment roster its equipment list when it has none. Bannerlord Coop skips
+        /// <see cref="MBEquipmentRoster"/>'s constructor on a player's game (only its server
+        /// creates rosters), so a roster made there, as a troop's clone makes one, has no list and
+        /// reading its equipment throws.
+        /// </summary>
+        internal static MBEquipmentRoster EnsureEquipmentList(MBEquipmentRoster roster)
+        {
+            if (roster != null && Reflection.GetFieldValue<MBList<Equipment>>(roster, "_equipments") == null)
+                Reflection.SetFieldValue(roster, "_equipments", new MBList<Equipment>());
+
+            return roster;
         }
 
         /// <summary>

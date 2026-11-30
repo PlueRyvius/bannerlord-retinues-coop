@@ -252,8 +252,9 @@ namespace Retinues.Domain.Characters.Services.Cloning
 
             try
             {
-                var fresh = (MBCharacterSkills)
-                    Activator.CreateInstance(typeof(MBCharacterSkills), true);
+                var fresh = WCharacter.EnsureSkillTable(
+                    (MBCharacterSkills)Activator.CreateInstance(typeof(MBCharacterSkills), true)
+                );
                 Reflection.SetFieldValue(wc.Base, "DefaultCharacterSkills", fresh);
             }
             catch { }
@@ -273,7 +274,7 @@ namespace Retinues.Domain.Characters.Services.Cloning
             try
             {
                 // FillFrom assigns _equipmentRoster by reference, so we must break it.
-                var fresh = new MBEquipmentRoster();
+                var fresh = WCharacter.NewEquipmentRoster();
                 Reflection.SetFieldValue(wc.Base, "_equipmentRoster", fresh);
 
                 // The WCharacter wrapper caches an MEquipmentRoster that wraps the OLD
