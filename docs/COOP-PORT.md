@@ -95,8 +95,12 @@ import/export.
   1.x's `CoopRecruits`.
 - **Retinues:** `RetinuesBehavior` (default retinue, auto-join, conversion, rank-up) per owner clan; join limits in
   snapshots.
-- **Unlocks and stocks:** these stay global. Send changed `WItem`s to players and show unlock pop-ups there. Relay
-  kill and discard counts from players' games (1.x `CoopDiscardPatch`).
+- **Unlocks and stocks. Done (2026-11-30).** They stay global. `Compatibility/Coop/CoopItems` sends every item with
+  unlock progress or stock to players' games (snapshot key `retinues:items`, at join and within 5 s of a change),
+  and players' games announce new unlocks. Kills and discards add progress through `UnlockProgress`, which on a
+  player's game sends it to the server (op `coop.unlockProgress`); `CoopDiscardPatch` reads discards before Coop's
+  inventory Done, as in 1.x. In game, an item the campaign unlocks and an item discarded ten times are unlocked on
+  both sides. Protocol 7.
 - **Skill points:** `WCharacter.SkillPoints` travels in the snapshot. The shared pool
   (`SharedSkillPoolBehavior.SharedSkillPoints`) is global: send it, or make it per player.
 - **Settings:** the server's options win. Send them in the hello reply (1.x `SettingsForJoin`) and lock the Settings
