@@ -170,7 +170,7 @@ namespace Retinues.Settings
             object value;
             try
             {
-                value = opt.GetObject();
+                value = opt.GetObjectToSave();
             }
             catch
             {

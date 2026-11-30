@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using Retinues.Framework.Runtime;
 using Retinues.Interface.Services;
+using Retinues.Settings;
 using Retinues.Utilities;
 using TaleWorlds.CampaignSystem;
 
@@ -42,6 +44,9 @@ namespace Retinues.Compatibility.Coop
             Ready = false;
             SendAction = null;
             Broadcast = null;
+            ConfigurationManager.ClearSessionValues();
+            _settingsSent = null;
+            _settingsChecked = DateTime.MinValue;
             CoopSnapshots.Reset();
             try
             {
@@ -58,15 +63,96 @@ namespace Retinues.Compatibility.Coop
         // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ //
 
         /// <summary>Options that are off in co-op on every game. Applied when a session arms.</summary>
-        public static void ApplyForcedSettings() { }
+        public static void ApplyForcedSettings()
+        {
+            // The universal editor edits vanilla troops and heroes, which the server keeps; the
+            // relay carries only edits to a player's own clan and kingdom troops.
+            ConfigurationManager.SetSessionValue(nameof(Configuration.EnableUniversalEditor), false);
+        }
 
         /// <summary>Server: its settings as "key=value" lines, for a joining player.</summary>
-        public static List<string> SettingsForJoin() => [];
-
-        /// <summary>Client: the server's settings win for this session.</summary>
-        public static void ApplyServerSettings(IList<string> lines)
+        public static List<string> SettingsForJoin()
         {
-            Log.Info($"Co-op: the server sent {lines?.Count ?? 0} Retinues settings.");
+            var lines = new List<string>();
+            foreach (var option in ConfigurationManager.Options)
+            {
+                if (string.IsNullOrEmpty(option?.Key))
+                    continue;
+
+                var value = option.GetObject();
+                if (value == null)
+                    continue;
+
+                var text = value is IFormattable f
+                    ? f.ToString(null, CultureInfo.InvariantCulture)
+                    : value.ToString();
+                lines.Add(option.Key + "=" + text);
+            }
+            return lines;
+        }
+
+        /// <summary>
+        /// Client: the server's settings win for this session. They are not saved: the player's own
+        /// settings come back when the session ends.
+        /// </summary>
+        public static void ApplyServerSettings(IList<string> lines) => ApplyServerSettings(lines, notify: true);
+
+        /// <summary>
+        /// The snapshot key the server's settings travel under when they change after a player
+        /// joined (no faction has it).
+        /// </summary>
+        public const string SettingsKey = "retinues:settings";
+
+        private static readonly TimeSpan SettingsCheckEvery = TimeSpan.FromSeconds(1);
+        private static string _settingsSent;
+        private static DateTime _settingsChecked = DateTime.MinValue;
+
+        /// <summary>Server: sends its settings again when they changed since the last send.</summary>
+        private static void SettingsTick()
+        {
+            var broadcast = Broadcast;
+            if (broadcast == null || !CoopState.IsServer)
+                return;
+            if (DateTime.UtcNow - _settingsChecked < SettingsCheckEvery)
+                return;
+            _settingsChecked = DateTime.UtcNow;
+
+            var payload = string.Join("\n", SettingsForJoin());
+            if (_settingsSent == null)
+            {
+                _settingsSent = payload; // players get these in the hello reply
+                return;
+            }
+            if (payload == _settingsSent)
+                return;
+
+            _settingsSent = payload;
+            broadcast(SettingsKey, payload);
+        }
+
+        private static void ApplyServerSettings(IList<string> lines, bool notify)
+        {
+            var applied = 0;
+            foreach (var line in lines ?? [])
+            {
+                var cut = line?.IndexOf('=') ?? -1;
+                if (cut <= 0)
+                    continue;
+
+                if (ConfigurationManager.SetSessionValue(line.Substring(0, cut), line.Substring(cut + 1)))
+                    applied++;
+            }
+
+            ApplyForcedSettings();
+            Log.Info($"Co-op: using {applied} of the server's {lines?.Count ?? 0} Retinues settings.");
+
+            if (notify && applied > 0)
+                Notify(
+                    L.S(
+                        "coop_server_settings",
+                        "Retinues in co-op: the server's settings apply, and the universal editor is off."
+                    )
+                );
         }
 
         // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ //
@@ -100,11 +186,24 @@ namespace Retinues.Compatibility.Coop
             CoopSnapshots.ForJoin();
 
         /// <summary>Client: the server sent a faction's troops.</summary>
-        public static void ApplySnapshot(string factionId, string payload) =>
+        public static void ApplySnapshot(string factionId, string payload)
+        {
+            if (factionId == SettingsKey)
+            {
+                if (CoopState.IsClient && Ready)
+                    ApplyServerSettings((payload ?? "").Split('\n'), notify: false);
+                return;
+            }
+
             CoopSnapshots.Apply(factionId, payload);
+        }
 
         /// <summary>Every application tick: sends what changed (server).</summary>
-        public static void SnapshotTick() => CoopSnapshots.Tick();
+        public static void SnapshotTick()
+        {
+            CoopSnapshots.Tick();
+            SettingsTick();
+        }
 
         // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ //
         //                         Helpers                        //
