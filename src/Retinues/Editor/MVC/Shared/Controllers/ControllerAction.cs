@@ -17,9 +17,20 @@ namespace Retinues.Editor.MVC.Shared.Controllers
     /// Outside bursts, no caching is performed.
     /// </summary>
     [SafeClass]
-    public sealed class ControllerAction<TArg>(string name)
+    public sealed class ControllerAction<TArg>(string name) : IControllerAction
     {
         private readonly string _name = name ?? "";
+
+        /// <summary>
+        /// The action's name.
+        /// </summary>
+        public string Name => _name;
+
+        Type IControllerAction.ArgType => typeof(TArg);
+
+        TextObject IControllerAction.Reason(object arg) => Reason(arg is TArg a ? a : default);
+
+        bool IControllerAction.Execute(object arg) => Execute(arg is TArg a ? a : default);
         private readonly List<Condition> _baseConditions = [];
         private readonly Dictionary<EditorMode, ModeOverrides> _modeOverrides = [];
 
@@ -422,29 +433,44 @@ namespace Retinues.Editor.MVC.Shared.Controllers
                 return false;
             }
 
-            var mode = BaseController.State.Mode;
-
-            _pre?.Invoke(arg);
-            if (_modeOverrides.TryGetValue(mode, out var ov))
+            // A multiplayer integration may refuse the action, or watch it run to relay it.
+            IDisposable relay = null;
+            var hook = ControllerActions.Relay;
+            if (hook != null && !hook.TryBegin(this, arg, out relay))
             {
-                ov.Pre?.Invoke(arg);
+                return false;
             }
 
-            _execute(arg);
-
-            if (_modeOverrides.TryGetValue(mode, out ov))
+            try
             {
-                ov.Post?.Invoke(arg);
-            }
-            _post?.Invoke(arg);
+                var mode = BaseController.State.Mode;
 
-            if (_fireEvent != null)
+                _pre?.Invoke(arg);
+                if (_modeOverrides.TryGetValue(mode, out var ov))
+                {
+                    ov.Pre?.Invoke(arg);
+                }
+
+                _execute(arg);
+
+                if (_modeOverrides.TryGetValue(mode, out ov))
+                {
+                    ov.Post?.Invoke(arg);
+                }
+                _post?.Invoke(arg);
+
+                if (_fireEvent != null)
+                {
+                    EventManager.Fire(_fireEvent.Value);
+                }
+
+                ov?.Executed?.Invoke(arg);
+                Executed?.Invoke(arg);
+            }
+            finally
             {
-                EventManager.Fire(_fireEvent.Value);
+                relay?.Dispose();
             }
-
-            ov?.Executed?.Invoke(arg);
-            Executed?.Invoke(arg);
 
             return true;
         }

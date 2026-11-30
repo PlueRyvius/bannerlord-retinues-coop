@@ -37,6 +37,11 @@ namespace Retinues.Editor.MVC.Shared.Controllers
         /// <summary>
         /// Creates a new controller action with the given name.
         /// </summary>
-        protected static ControllerAction<TArg> Action<TArg>(string name) => new(name);
+        protected static ControllerAction<TArg> Action<TArg>(string name)
+        {
+            var action = new ControllerAction<TArg>(name);
+            ControllerActions.Register(action);
+            return action;
+        }
     }
 }

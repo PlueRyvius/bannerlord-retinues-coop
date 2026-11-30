@@ -25,7 +25,9 @@ namespace Retinues.Editor.MVC.Shared.Controllers.Helpers
         {
             int batch;
 
-            if (Input.IsKeyDown(InputKey.LeftControl) || Input.IsKeyDown(InputKey.RightControl))
+            if (_forced is int forced)
+                batch = forced;
+            else if (Input.IsKeyDown(InputKey.LeftControl) || Input.IsKeyDown(InputKey.RightControl))
                 batch = ControlBatchSize;
             else if (Input.IsKeyDown(InputKey.LeftShift) || Input.IsKeyDown(InputKey.RightShift))
                 batch = ShiftBatchSize;
@@ -33,6 +35,26 @@ namespace Retinues.Editor.MVC.Shared.Controllers.Helpers
                 batch = DefaultBatchSize;
 
             return Math.Min(batch, cap);
+        }
+
+        [ThreadStatic]
+        private static int? _forced;
+
+        /// <summary>
+        /// Makes <see cref="BatchInput"/> return the given batch (still capped) inside the
+        /// returned scope, whatever keys are down. A multiplayer server uses it to run a player's
+        /// action with the modifier keys that player held.
+        /// </summary>
+        public static IDisposable Force(int batch)
+        {
+            var previous = _forced;
+            _forced = batch;
+            return new ForceScope(previous);
+        }
+
+        private sealed class ForceScope(int? previous) : IDisposable
+        {
+            public void Dispose() => _forced = previous;
         }
     }
 }
