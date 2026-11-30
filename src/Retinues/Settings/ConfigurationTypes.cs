@@ -110,6 +110,15 @@ namespace Retinues.Settings
         /// Set the option value from an object, converting as necessary.
         /// </summary>
         void SetObject(object value);
+
+        /// <summary>
+        /// Co-op: the value this session uses (the server's), whatever is stored. It is never saved,
+        /// and the option shows as disabled until <see cref="ClearSessionValue"/>.
+        /// </summary>
+        void SetSessionValue(object value);
+
+        /// <summary>Co-op: the session ended; the stored value applies again.</summary>
+        void ClearSessionValue();
     }
 
     /// <summary>
@@ -224,7 +233,19 @@ namespace Retinues.Settings
         public object FreeformValue => _hasFreeformPreset ? (object)_freeformPreset : Default;
         public object RealisticValue => _hasRealisticPreset ? (object)_realisticPreset : Default;
 
-        public bool IsDisabled { get; set; }
+        private bool _disabled;
+        private bool _hasSessionValue;
+        private T _sessionValue;
+
+        /// <summary>
+        /// True if the option can't be changed: disabled by design, or set by a co-op session.
+        /// </summary>
+        public bool IsDisabled
+        {
+            get => _disabled || _hasSessionValue;
+            set => _disabled = value;
+        }
+
         public T DisabledOverride { get; set; }
         public object DisabledOverrideBoxed => DisabledOverride;
 
@@ -246,6 +267,9 @@ namespace Retinues.Settings
         {
             get
             {
+                if (_hasSessionValue)
+                    return _sessionValue;
+
                 if (IsDisabled)
                     return DisabledOverride;
 
@@ -373,6 +397,21 @@ namespace Retinues.Settings
         /// Get the raw stored value, bypassing disabled/dependency overrides.
         /// </summary>
         public object GetStoredObject() => _value;
+
+        public void SetSessionValue(object value)
+        {
+            if (value == null)
+                return;
+
+            _sessionValue = ClampIfNumeric((T)CoerceToType(value, typeof(T)));
+            _hasSessionValue = true;
+        }
+
+        public void ClearSessionValue()
+        {
+            _hasSessionValue = false;
+            _sessionValue = default;
+        }
 
         /// <summary>
         /// Set the current option value from an object, coercing as needed.
