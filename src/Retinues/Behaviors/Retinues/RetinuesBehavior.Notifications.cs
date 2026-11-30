@@ -26,6 +26,10 @@ namespace Retinues.Behaviors.Retinues
             if (deltaPoints <= 0)
                 return;
 
+            // The co-op server has no screen; its players' games don't get these yet.
+            if (Compatibility.Coop.CoopState.IsServerProcess)
+                return;
+
             var sourceText = GetProgressSourceText(source);
             var deltaPct = PercentOfTarget(deltaPoints);
             var totalPct = PercentOfTarget(totalPoints);
@@ -49,6 +53,10 @@ namespace Retinues.Behaviors.Retinues
         /// </summary>
         private void NotifyUnlockedPopup(WCharacter retinue)
         {
+            // The co-op server has no screen (a pausing pop-up there would never be answered).
+            if (Compatibility.Coop.CoopState.IsServerProcess)
+                return;
+
             var title = L.T("retinue_unlock_popup_title", "New Retinue Acquired");
             var body = L.T(
                     "retinue_unlock_popup_text",

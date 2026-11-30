@@ -53,10 +53,7 @@ namespace Retinues.Behaviors.Retinues
                 // retinue troops so the map bar Troops button becomes available immediately.
                 // Not on a co-op player's game: making troops is the server's.
                 if (Configuration.EnableRetinues && !SkipsCampaignLogicHere)
-                {
-                    EnsureDefaultRetinueForPlayerClan();
-                    EnsureDefaultRetinueForPlayerKingdom();
-                }
+                    EnsureDefaultRetinuesForPlayers();
             }
             else if (key == nameof(Configuration.ClanTroopsUnlock))
             {

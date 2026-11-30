@@ -15,7 +15,10 @@ namespace Retinues.Behaviors.Retinues
 
             for (int i = 0; i < Instance._progressCultureIds.Count; i++)
             {
-                var cultureId = Instance._progressCultureIds[i];
+                // Only the current player clan's (Player resolves it; co-op keeps one per player).
+                if (!TryCultureOfKey(Instance._progressCultureIds[i], out var cultureId))
+                    continue;
+
                 if (Instance.IsUnlocked(cultureId))
                     continue;
 
