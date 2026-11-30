@@ -19,10 +19,32 @@ namespace Retinues.Behaviors.Retinues
         /// </summary>
         protected override void OnGameLoadFinished()
         {
-            EnsureDefaultRetinueForPlayerClan();
-            EnsureDefaultRetinueForPlayerKingdom();
+            EnsureDefaultRetinuesForPlayers();
             ScrubRetinueUpgradeTargets();
         }
+
+        /// <summary>
+        /// Runs the action once for each player (only the main hero in single player), with
+        /// <see cref="Player"/> resolving to that player's hero, as troop unlocks do.
+        /// </summary>
+        private static void ForEachPlayer(System.Action action)
+        {
+            foreach (var hero in TroopOwners.PlayerHeroes)
+            {
+                using (Player.ActAs(hero))
+                    action();
+            }
+        }
+
+        /// <summary>
+        /// Gives every player's clan, and the kingdom each player rules, its default retinue.
+        /// </summary>
+        internal void EnsureDefaultRetinuesForPlayers() =>
+            ForEachPlayer(() =>
+            {
+                EnsureDefaultRetinueForPlayerClan();
+                EnsureDefaultRetinueForPlayerKingdom();
+            });
 
         /// <summary>
         /// Drops retinue-typed upgrade targets that leaked into persisted troop data. Retinues
@@ -58,28 +80,23 @@ namespace Retinues.Behaviors.Retinues
         /// <summary>
         /// Ensures the player has a default retinue and unlocks their culture's retinue after character creation.
         /// </summary>
-        protected override void OnCharacterCreationIsOver()
-        {
-            EnsureDefaultRetinueForPlayerClan();
-            EnsureDefaultRetinueForPlayerKingdom();
-        }
+        protected override void OnCharacterCreationIsOver() => EnsureDefaultRetinuesForPlayers();
 
         /// <summary>
         /// Ensures the player's kingdom gets a default retinue if the player just became a ruler.
         /// </summary>
-        protected override void OnKingdomCreated(Kingdom kingdom)
-        {
-            EnsureDefaultRetinueForPlayerKingdom();
-        }
+        protected override void OnKingdomCreated(Kingdom kingdom) =>
+            ForEachPlayer(EnsureDefaultRetinueForPlayerKingdom);
 
         /// <summary>
         /// Adds daily progress for owned fiefs and workshops toward retinue unlocks.
         /// </summary>
-        protected override void OnDailyTick()
-        {
-            AddDailyOwnedFiefsProgress();
-            AddDailyOwnedWorkshopsProgress();
-        }
+        protected override void OnDailyTick() =>
+            ForEachPlayer(() =>
+            {
+                AddDailyOwnedFiefsProgress();
+                AddDailyOwnedWorkshopsProgress();
+            });
 
         /// <summary>
         /// Handles tournament wins for retinue unlock progress.
@@ -94,22 +111,21 @@ namespace Retinues.Behaviors.Retinues
             if (!Configuration.EnableRetinues)
                 return;
 
-            if (winner?.Base == null || Hero.MainHero == null)
-                return;
-
-            if (winner.StringId != Hero.MainHero.StringId)
+            var hero = winner?.Base?.HeroObject;
+            if (hero == null || !TroopOwners.IsPlayerHero(hero))
                 return;
 
             var culture = settlement?.Culture;
             if (culture == null)
                 return;
 
-            AddProgress(
-                culture,
-                Progress_TournamentWin,
-                RetinueProgressSource.TournamentWon,
-                showProgressMessage: true
-            );
+            using (Player.ActAs(hero))
+                AddProgress(
+                    culture,
+                    Progress_TournamentWin,
+                    RetinueProgressSource.TournamentWon,
+                    showProgressMessage: true
+                );
         }
 
         /// <summary>
@@ -121,6 +137,11 @@ namespace Retinues.Behaviors.Retinues
                 return;
 
             if (!success)
+                return;
+
+            // Co-op: the server does not know which player a quest was for, so quests count only
+            // in single player for now.
+            if (TroopOwners.IsMultiplayer)
                 return;
 
             var culture = giver?.Culture;
@@ -150,6 +171,12 @@ namespace Retinues.Behaviors.Retinues
         {
             if (mapEvent == null)
                 return;
+
+            if (TroopOwners.IsMultiplayer)
+            {
+                TryAddBattleAlliesProgressForPlayers(mapEvent);
+                return;
+            }
 
             if (!mapEvent.IsPlayerInvolved)
                 return;
@@ -187,6 +214,51 @@ namespace Retinues.Behaviors.Retinues
         /// Adds daily progress for each owned fief toward retinue unlocks.
         /// Aggregated per culture to avoid spam.
         /// </summary>
+        /// <summary>
+        /// Co-op: each player whose side won gets progress for the cultures of the non-player
+        /// parties that fought with them.
+        /// </summary>
+        private void TryAddBattleAlliesProgressForPlayers(MMapEvent mapEvent)
+        {
+            if (!mapEvent.IsResolved)
+                return;
+
+            foreach (var side in new[] { mapEvent.AttackerSide, mapEvent.DefenderSide })
+            {
+                if (side == null || side.Side != mapEvent.WinningSide)
+                    continue;
+
+                var players = new List<Hero>();
+                var cultures = new HashSet<WCulture>();
+                foreach (var data in side.PartyData)
+                {
+                    var party = WParty.Get(data.PartyId);
+                    if (party?.Base == null)
+                        continue;
+
+                    var player = TroopOwners.PlayerOf(party.Base);
+                    if (player != null)
+                        players.Add(player);
+                    else if (party.Culture != null)
+                        cultures.Add(party.Culture);
+                }
+
+                foreach (var player in players)
+                {
+                    using (Player.ActAs(player))
+                    {
+                        foreach (var culture in cultures)
+                            AddProgress(
+                                culture,
+                                Progress_WonBattleWithAllies,
+                                RetinueProgressSource.WonBattleWithAllies,
+                                showProgressMessage: true
+                            );
+                    }
+                }
+            }
+        }
+
         private void AddDailyOwnedFiefsProgress()
         {
             if (!Configuration.EnableRetinues)

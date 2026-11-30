@@ -4,6 +4,7 @@ using Retinues.Domain.Factions.Wrappers;
 using Retinues.Interface.Services;
 using Retinues.Settings;
 using Retinues.Utilities;
+using TaleWorlds.CampaignSystem;
 using TaleWorlds.Core;
 using TaleWorlds.Library;
 
@@ -73,7 +74,7 @@ namespace Retinues.Behaviors.Retinues
             // kept accruing toward a duplicate. Flag it unlocked and stop.
             if (PlayerHasRetinueOfCulture(id))
             {
-                _unlockedCultureIds.Add(id);
+                _unlockedCultureIds.Add(KeyOf(id));
                 SetProgress(id, UnlockProgressTarget);
                 return;
             }
@@ -116,7 +117,7 @@ namespace Retinues.Behaviors.Retinues
             if (IsUnlocked(id))
                 return;
 
-            _unlockedCultureIds.Add(id);
+            _unlockedCultureIds.Add(KeyOf(id));
             SetProgress(id, UnlockProgressTarget);
 
             // Create the retinue immediately for newly unlocked cultures.
@@ -166,9 +167,10 @@ namespace Retinues.Behaviors.Retinues
             if (string.IsNullOrEmpty(cultureId))
                 return false;
 
+            var key = KeyOf(cultureId);
             for (int i = 0; i < _unlockedCultureIds.Count; i++)
             {
-                if (_unlockedCultureIds[i] == cultureId)
+                if (_unlockedCultureIds[i] == key)
                     return true;
             }
 
@@ -185,9 +187,10 @@ namespace Retinues.Behaviors.Retinues
 
             NormalizeProgressLists();
 
+            var key = KeyOf(cultureId);
             for (int i = 0; i < _progressCultureIds.Count; i++)
             {
-                if (_progressCultureIds[i] == cultureId)
+                if (_progressCultureIds[i] == key)
                     return _progressValues[i];
             }
 
@@ -206,18 +209,54 @@ namespace Retinues.Behaviors.Retinues
 
             value = MathF.Max(0, value);
 
+            var key = KeyOf(cultureId);
             for (int i = 0; i < _progressCultureIds.Count; i++)
             {
-                if (_progressCultureIds[i] == cultureId)
+                if (_progressCultureIds[i] == key)
                 {
                     _progressValues[i] = value;
                     return;
                 }
             }
 
-            _progressCultureIds.Add(cultureId);
+            _progressCultureIds.Add(key);
             _progressValues.Add(value);
         }
+
+        /// <summary>
+        /// The stored key for a culture's progress and unlock, for the clan <see cref="Player"/>
+        /// resolves to. Progress and unlocks are each player clan's own. The main hero's clan uses
+        /// the bare culture id, as single-player saves always have; another player's clan (co-op)
+        /// uses "clanId|cultureId".
+        /// </summary>
+        private static string KeyOf(string cultureId)
+        {
+            var clan = Player.Clan?.Base;
+            if (clan == null || clan == Clan.PlayerClan)
+                return cultureId;
+
+            return clan.StringId + KeySeparator + cultureId;
+        }
+
+        /// <summary>
+        /// The culture id of a stored key, if the key is the current player clan's.
+        /// </summary>
+        private static bool TryCultureOfKey(string key, out string cultureId)
+        {
+            cultureId = null;
+            if (string.IsNullOrEmpty(key))
+                return false;
+
+            var cut = key.IndexOf(KeySeparator);
+            var bare = cut < 0 ? key : key.Substring(cut + 1);
+            if (KeyOf(bare) != key)
+                return false;
+
+            cultureId = bare;
+            return true;
+        }
+
+        private const char KeySeparator = '|';
 
         /// <summary>
         /// Normalizes the progress and unlock lists to ensure data integrity.

@@ -187,6 +187,17 @@ namespace Retinues.Compatibility.Coop
         /// <summary>Server: every troop-owning faction's troops, for a joining player.</summary>
         public static List<(string FactionId, string Payload)> SnapshotsForJoin()
         {
+            // A co-op world loads before anyone joins, so a joining player's clan gets its
+            // default retinue here, before its troops are sent.
+            try
+            {
+                Behaviors.Retinues.RetinuesBehavior.Instance?.EnsureDefaultRetinuesForPlayers();
+            }
+            catch (Exception e)
+            {
+                Log.Exception(e, "Co-op: default retinues for a joining player failed.");
+            }
+
             var all = CoopSnapshots.ForJoin();
             all.Add((CoopItems.Key, CoopItems.ForJoin()));
             return all;

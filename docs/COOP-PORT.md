@@ -96,8 +96,13 @@ import/export.
   player" (`IsMainParty`) use `TroopOwners.IsPlayerParty`. With `Player.ActAs`, `WSettlement.Troops` already resolves
   the hiring player's clan and kingdom, so `PlayerClanOver` was not needed there. In game, a hire in the clan's own
   town joins as the clan's troop on both sides.
-- **Retinues:** `RetinuesBehavior` (default retinue, auto-join, conversion, rank-up) per owner clan; join limits in
-  snapshots.
+- **Retinues. Done for `RetinuesBehavior` (2026-11-30).** Default retinues, unlock progress and unlocked cultures
+  are per player clan (`Player.ActAs` for each of `TroopOwners.PlayerHeroes`). A joining player's clan gets its default
+  retinue when the player first asks for troops. Progress keys stay bare culture ids for the main hero's clan, so
+  single-player saves are unchanged. Quests don't count in co-op yet (the server doesn't know which player a quest
+  was for). Still to do: conversion into retinues runs in the party screen on the player's game, and Coop replays
+  upgrades on the server, where the injected retinue targets don't exist; and progress messages and the unlock pop-up
+  don't reach players. 2.0 has no auto-join or rank-up of its own.
 - **Unlocks and stocks. Done (2026-11-30).** They stay global. `Compatibility/Coop/CoopItems` sends every item with
   unlock progress or stock to players' games (snapshot key `retinues:items`, at join and within 5 s of a change),
   and players' games announce new unlocks. Kills and discards add progress through `UnlockProgress`, which on a
