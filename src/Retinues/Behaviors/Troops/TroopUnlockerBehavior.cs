@@ -38,14 +38,21 @@ namespace Retinues.Behaviors.Troops
         }
 
         /// <summary>
-        /// Attempts to unlock clan and kingdom troops based on current player state.
+        /// Attempts to unlock clan and kingdom troops for every player (only the main hero in
+        /// single player), each as that player.
         /// </summary>
         private void TryUnlockFromCurrentState(bool fromBootstrap)
         {
-            TryUnlockClanTroops(Player.Clan, fromBootstrap);
-            TryUnlockKingdomTroops(Player.Kingdom, fromBootstrap);
+            foreach (var hero in TroopOwners.PlayerHeroes)
+            {
+                using (Player.ActAs(hero))
+                {
+                    TryUnlockClanTroops(Player.Clan, fromBootstrap);
+                    TryUnlockKingdomTroops(Player.Kingdom, fromBootstrap);
 
-            TryUnlockDoctrineTroopsForPlayerFactions(fromBootstrap);
+                    TryUnlockDoctrineTroopsForPlayerFactions(fromBootstrap);
+                }
+            }
         }
     }
 }

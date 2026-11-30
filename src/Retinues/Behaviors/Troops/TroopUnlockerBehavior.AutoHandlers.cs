@@ -50,18 +50,13 @@ namespace Retinues.Behaviors.Troops
         {
             try
             {
-                if (newOwner?.Base?.Clan == null)
+                var clan = newOwner?.Base?.Clan;
+                if (clan == null || !TroopOwners.IsOwnerClan(clan))
                     return;
 
-                var playerClan = Player.Clan;
-                if (playerClan?.Base == null)
-                    return;
-
-                if (newOwner.Base.Clan != playerClan.Base)
-                    return;
-
-                // Event-driven unlock: should popup.
-                TryUnlockClanTroops(playerClan, fromBootstrap: false);
+                // Event-driven unlock: should popup (for the player who gained the fief).
+                using (Player.ActAs(clan.Leader))
+                    TryUnlockClanTroops(Player.Clan, fromBootstrap: false);
             }
             catch (Exception ex)
             {
@@ -76,15 +71,12 @@ namespace Retinues.Behaviors.Troops
         {
             try
             {
-                var playerKingdom = Player.Kingdom;
-                if (playerKingdom?.Base == null)
+                if (kingdom == null || !TroopOwners.IsOwnerKingdom(kingdom))
                     return;
 
-                if (kingdom != playerKingdom.Base)
-                    return;
-
-                // Event-driven unlock: should popup.
-                TryUnlockKingdomTroops(playerKingdom, fromBootstrap: false);
+                // Event-driven unlock: should popup (for the player who rules the kingdom).
+                using (Player.ActAs(kingdom.Leader))
+                    TryUnlockKingdomTroops(Player.Kingdom, fromBootstrap: false);
             }
             catch (Exception ex)
             {

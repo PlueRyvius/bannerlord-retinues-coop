@@ -1,3 +1,4 @@
+using Retinues.Domain;
 using Retinues.Domain.Characters.Wrappers;
 using Retinues.Domain.Factions;
 using Retinues.Domain.Factions.Wrappers;
@@ -23,6 +24,11 @@ namespace Retinues.Behaviors.Troops
             bool addBannerHint = false
         )
         {
+            // Only where the player sees this game: not for another co-op player, nor on the
+            // co-op server, which has no screen.
+            if (!Player.HasScreen)
+                return;
+
             var factionType = L.T("faction_type_faction", "faction");
 
             if (faction is WKingdom)

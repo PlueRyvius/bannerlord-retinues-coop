@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Retinues.Domain;
 using Retinues.Domain.Characters.Wrappers;
 using Retinues.Domain.Equipments.Services.Random;
 using Retinues.Domain.Equipments.Wrappers;
@@ -53,7 +54,7 @@ namespace Retinues.Behaviors.Retinues
                 if (clan?.Base == null || clan.IsEliminated || clan.IsBanditFaction)
                     continue;
 
-                if (clan.Base == Clan.PlayerClan)
+                if (TroopOwners.IsOwnerClan(clan.Base))
                     continue;
 
                 foreach (var retinue in clan.GetRawRetinues())

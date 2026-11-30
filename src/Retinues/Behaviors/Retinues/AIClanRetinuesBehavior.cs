@@ -83,7 +83,7 @@ namespace Retinues.Behaviors.Retinues
                 return;
 
             var clan = newLeader?.Clan;
-            if (clan == null || clan == Clan.PlayerClan)
+            if (clan == null || TroopOwners.IsOwnerClan(clan))
                 return;
 
             // Only refresh the guard when this clan is still a ruling clan.
@@ -103,7 +103,7 @@ namespace Retinues.Behaviors.Retinues
             if (!Configuration.EnableRetinues || !Configuration.EnableAIClanRetinues)
                 return;
 
-            if (newKingdom == null || clan == Clan.PlayerClan)
+            if (newKingdom == null || TroopOwners.IsOwnerClan(clan))
                 return;
 
             // Only act if this clan is now the ruling clan of its new kingdom.
@@ -182,7 +182,7 @@ namespace Retinues.Behaviors.Retinues
             if (wClan?.Base == null)
                 return;
 
-            if (wClan.Base == Clan.PlayerClan)
+            if (TroopOwners.IsOwnerClan(wClan.Base))
                 return;
 
             Log.Debug(
@@ -241,7 +241,7 @@ namespace Retinues.Behaviors.Retinues
             if (rawClan == null)
                 return;
 
-            if (rawClan == Clan.PlayerClan)
+            if (TroopOwners.IsOwnerClan(rawClan))
                 return;
 
             var clan = WClan.Get(rawClan.StringId);
@@ -313,15 +313,18 @@ namespace Retinues.Behaviors.Retinues
                             playerRetinueIds.Add(r.StringId);
                 }
 
-                CollectPlayerIds(Player.Clan?.RosterRetinues);
-                CollectPlayerIds(Player.Kingdom?.RosterRetinues);
+                // Every player's clan and kingdom (only the main hero's in single player).
+                foreach (var ownerClan in TroopOwners.Clans)
+                    CollectPlayerIds(WClan.Get(ownerClan)?.RosterRetinues);
+                foreach (var ownerKingdom in TroopOwners.Kingdoms)
+                    CollectPlayerIds(WKingdom.Get(ownerKingdom)?.RosterRetinues);
 
                 foreach (var clan in WClan.All)
                 {
                     if (clan?.Base == null)
                         continue;
 
-                    if (clan.Base != Clan.PlayerClan && playerRetinueIds.Count > 0)
+                    if (!TroopOwners.IsOwnerClan(clan.Base) && playerRetinueIds.Count > 0)
                     {
                         var raw = clan.GetRawRetinues();
                         if (raw != null && raw.Count > 0)
@@ -356,7 +359,7 @@ namespace Retinues.Behaviors.Retinues
             if (clan?.Base == null)
                 return;
 
-            if (clan.Base == Clan.PlayerClan)
+            if (TroopOwners.IsOwnerClan(clan.Base))
                 return;
 
             if (clan.IsEliminated || clan.IsBanditFaction)
@@ -568,7 +571,7 @@ namespace Retinues.Behaviors.Retinues
 
         private void SyncEncyclopediaVisibilityForClan(WClan clan)
         {
-            if (clan.Base == Clan.PlayerClan)
+            if (TroopOwners.IsOwnerClan(clan.Base))
                 return;
 
             if (clan.GetRawRetinues().Count == 0)

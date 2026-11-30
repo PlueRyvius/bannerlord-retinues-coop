@@ -129,7 +129,7 @@ namespace Retinues.Behaviors.Retinues
                     continue;
 
                 var rawClan = party.Base.ActualClan ?? party.Base.LeaderHero?.Clan;
-                if (rawClan == null || rawClan == Clan.PlayerClan)
+                if (rawClan == null || TroopOwners.IsOwnerClan(rawClan))
                     continue;
 
                 var clan = WClan.Get(rawClan.StringId);
@@ -340,7 +340,7 @@ namespace Retinues.Behaviors.Retinues
                     continue;
 
                 var rawClan = party.Base.ActualClan ?? party.Base.LeaderHero?.Clan;
-                if (rawClan == null || rawClan == Clan.PlayerClan)
+                if (rawClan == null || TroopOwners.IsOwnerClan(rawClan))
                     continue;
 
                 var clan = WClan.Get(rawClan.StringId);
