@@ -161,7 +161,10 @@ yet.**
    once testing shows which ones.
 6. **Stale attributes on reused stubs:** a stub freed and then reused keeps on the player's game any attribute
    the server's copy doesn't serialize.
-7. **Formatting:** csharpier has not been run (not installed here). Run it before any upstream PR.
+7. **Formatting. Done for coop-2.0 (2026-11-30).** Upstream pins no csharpier version and isn't fully formatted by
+   any (1.4.2, 1.0.3 and 0.30.6 each reformat 135 to 156 of its 544 files), so the port uses 0.30.6, the closest.
+   Our new files are formatted whole; in upstream files we edited, only our own lines are, so upstream's code keeps
+   its layout. Open PRs format their own lines when they are next updated.
 8. **Snapshot cost:** the server serializes every player-owned faction every 5 s to detect changes. Measure it with
    several players. If it is slow, use the dirty flags instead.
 

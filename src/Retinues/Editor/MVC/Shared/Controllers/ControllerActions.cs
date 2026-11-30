@@ -113,7 +113,9 @@ namespace Retinues.Editor.MVC.Shared.Controllers
 
             foreach (var type in types)
             {
-                if (!typeof(BaseController).IsAssignableFrom(type) || type.ContainsGenericParameters)
+                if (
+                    !typeof(BaseController).IsAssignableFrom(type) || type.ContainsGenericParameters
+                )
                     continue;
 
                 try
@@ -122,7 +124,9 @@ namespace Retinues.Editor.MVC.Shared.Controllers
                 }
                 catch (Exception e)
                 {
-                    Log.Warning($"ControllerActions: '{type.Name}' did not initialize: {e.Message}");
+                    Log.Warning(
+                        $"ControllerActions: '{type.Name}' did not initialize: {e.Message}"
+                    );
                 }
             }
         }

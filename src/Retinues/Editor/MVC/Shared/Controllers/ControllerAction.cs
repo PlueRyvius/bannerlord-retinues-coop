@@ -31,6 +31,7 @@ namespace Retinues.Editor.MVC.Shared.Controllers
         TextObject IControllerAction.Reason(object arg) => Reason(arg is TArg a ? a : default);
 
         bool IControllerAction.Execute(object arg) => Execute(arg is TArg a ? a : default);
+
         private readonly List<Condition> _baseConditions = [];
         private readonly Dictionary<EditorMode, ModeOverrides> _modeOverrides = [];
 

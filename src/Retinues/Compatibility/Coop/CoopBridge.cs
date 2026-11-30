@@ -68,7 +68,10 @@ namespace Retinues.Compatibility.Coop
         {
             // The universal editor edits vanilla troops and heroes, which the server keeps; the
             // relay carries only edits to a player's own clan and kingdom troops.
-            ConfigurationManager.SetSessionValue(nameof(Configuration.EnableUniversalEditor), false);
+            ConfigurationManager.SetSessionValue(
+                nameof(Configuration.EnableUniversalEditor),
+                false
+            );
         }
 
         /// <summary>Server: its settings as "key=value" lines, for a joining player.</summary>
@@ -96,7 +99,8 @@ namespace Retinues.Compatibility.Coop
         /// Client: the server's settings win for this session. They are not saved: the player's own
         /// settings come back when the session ends.
         /// </summary>
-        public static void ApplyServerSettings(IList<string> lines) => ApplyServerSettings(lines, notify: true);
+        public static void ApplyServerSettings(IList<string> lines) =>
+            ApplyServerSettings(lines, notify: true);
 
         /// <summary>
         /// The snapshot key the server's settings travel under when they change after a player
@@ -140,12 +144,19 @@ namespace Retinues.Compatibility.Coop
                 if (cut <= 0)
                     continue;
 
-                if (ConfigurationManager.SetSessionValue(line.Substring(0, cut), line.Substring(cut + 1)))
+                if (
+                    ConfigurationManager.SetSessionValue(
+                        line.Substring(0, cut),
+                        line.Substring(cut + 1)
+                    )
+                )
                     applied++;
             }
 
             ApplyForcedSettings();
-            Log.Info($"Co-op: using {applied} of the server's {lines?.Count ?? 0} Retinues settings.");
+            Log.Info(
+                $"Co-op: using {applied} of the server's {lines?.Count ?? 0} Retinues settings."
+            );
 
             if (notify && applied > 0)
                 Notify(

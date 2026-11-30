@@ -29,7 +29,10 @@ namespace Retinues.Domain.Equipments.Wrappers
         internal int RawUnlockProgress
         {
             get => UnlockProgressAttribute.Get();
-            set => UnlockProgressAttribute.Set(System.Math.Max(0, System.Math.Min(value, UnlockThreshold)));
+            set =>
+                UnlockProgressAttribute.Set(
+                    System.Math.Max(0, System.Math.Min(value, UnlockThreshold))
+                );
         }
 
         public int UnlockProgress

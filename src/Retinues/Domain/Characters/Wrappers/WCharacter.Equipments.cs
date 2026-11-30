@@ -15,8 +15,12 @@ namespace Retinues.Domain.Characters.Wrappers
         //                         Roster                         //
         // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ //
 
-        private static readonly AccessTools.FieldRef<BasicCharacterObject, MBEquipmentRoster> RosterField =
-            AccessTools.FieldRefAccess<BasicCharacterObject, MBEquipmentRoster>("_equipmentRoster");
+        private static readonly AccessTools.FieldRef<
+            BasicCharacterObject,
+            MBEquipmentRoster
+        > RosterField = AccessTools.FieldRefAccess<BasicCharacterObject, MBEquipmentRoster>(
+            "_equipmentRoster"
+        );
 
         private MEquipmentRoster _equipmentRosterCache;
         public MEquipmentRoster EquipmentRoster
@@ -66,7 +70,10 @@ namespace Retinues.Domain.Characters.Wrappers
         /// </summary>
         internal static MBEquipmentRoster EnsureEquipmentList(MBEquipmentRoster roster)
         {
-            if (roster != null && Reflection.GetFieldValue<MBList<Equipment>>(roster, "_equipments") == null)
+            if (
+                roster != null
+                && Reflection.GetFieldValue<MBList<Equipment>>(roster, "_equipments") == null
+            )
                 Reflection.SetFieldValue(roster, "_equipments", new MBList<Equipment>());
 
             return roster;
