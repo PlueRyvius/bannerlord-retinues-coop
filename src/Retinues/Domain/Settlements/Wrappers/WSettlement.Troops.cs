@@ -157,7 +157,7 @@ namespace Retinues.Domain.Settlements.Wrappers
                 Configuration.AllowedRecruitersMode.Everyone => true,
 
                 Configuration.AllowedRecruitersMode.PlayerOnly => recruiter != null
-                    && recruiter.IsMainParty,
+                    && TroopOwners.IsPlayerParty(recruiter.Base),
 
                 Configuration.AllowedRecruitersMode.FactionOnly => IsRecruiterMatchingBaseFaction(
                     recruiter,
