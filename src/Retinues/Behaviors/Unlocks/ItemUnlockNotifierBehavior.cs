@@ -15,6 +15,9 @@ namespace Retinues.Behaviors.Unlocks
     {
         public override bool IsActive => Configuration.EquipmentNeedsUnlocking;
 
+        // Only shows pop-ups: co-op players' games announce the unlocks the server sends.
+        public override bool RunsOnCoopClient => true;
+
         /// <summary>
         /// Pending notification data.
         /// </summary>

@@ -22,6 +22,16 @@ namespace Retinues.Domain.Equipments.Wrappers
 
         public bool IsUnlocked => UnlockProgress >= UnlockThreshold;
 
+        /// <summary>
+        /// The saved progress, without the settings and doctrine overrides the public getter adds.
+        /// The co-op server sends it to players' games as it is.
+        /// </summary>
+        internal int RawUnlockProgress
+        {
+            get => UnlockProgressAttribute.Get();
+            set => UnlockProgressAttribute.Set(System.Math.Max(0, System.Math.Min(value, UnlockThreshold)));
+        }
+
         public int UnlockProgress
         {
             get

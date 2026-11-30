@@ -21,6 +21,9 @@ namespace Retinues.Behaviors.Unlocks
 
         public override bool IsActive => Configuration.UnlockItemsThroughKills;
 
+        // Battles are fought on players' games in co-op; their kills go to the server.
+        public override bool RunsOnCoopClient => true;
+
         /// <summary>
         /// Called when a mission ends.
         /// </summary>
@@ -79,10 +82,7 @@ namespace Retinues.Behaviors.Unlocks
             if (counts.Count == 0)
                 return [];
 
-            var itemsTouched = 0;
-            var unlocked = new List<WItem>();
-            long totalAdded = 0;
-
+            var progress = new List<(WItem Item, int Amount)>(counts.Count);
             foreach (var kvp in counts)
             {
                 var wItem = WItem.Get(kvp.Key);
@@ -90,23 +90,11 @@ namespace Retinues.Behaviors.Unlocks
                     continue;
 
                 var add = (int)Math.Round(perKill * kvp.Value);
-                if (add <= 0)
-                    continue;
-
-                var wasUnlocked = wItem.IsUnlocked;
-                var isUnlocked = wItem.IncreaseUnlockProgress(add);
-
-                itemsTouched++;
-                totalAdded += add;
-
-                if (!wasUnlocked && isUnlocked)
-                    unlocked.Add(wItem);
+                if (add > 0)
+                    progress.Add((wItem, add));
             }
 
-            if (unlocked.Count > 0)
-                ItemUnlockNotifier.ItemsUnlocked(ItemUnlockNotifier.UnlockMethod.Kills, unlocked);
-
-            return unlocked;
+            return UnlockProgress.Add(ItemUnlockNotifier.UnlockMethod.Kills, progress);
         }
 
         private static float GetLootMultiplier(MAgent.Snapshot killer, MAgent.Snapshot victim)

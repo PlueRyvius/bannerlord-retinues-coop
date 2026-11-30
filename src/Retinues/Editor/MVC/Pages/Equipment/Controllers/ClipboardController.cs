@@ -35,6 +35,44 @@ namespace Retinues.Editor.MVC.Pages.Equipment.Controllers
             _clipboard != null && !string.IsNullOrEmpty(_clipboard.Code);
 
         /// <summary>
+        /// Co-op: the clipboard as one line per field (equipment code, civilian flag, source
+        /// name), so a paste relayed to the server pastes what this game copied. Empty if none.
+        /// </summary>
+        internal static string ExportClipboard() =>
+            HasClipboard
+                ? string.Join(
+                    "\n",
+                    _clipboard.Code,
+                    _clipboard.IsCivilian ? "1" : "0",
+                    (_clipboard.SourceUnitName ?? "").Replace('\n', ' ')
+                )
+                : "";
+
+        /// <summary>
+        /// Co-op server: uses a player's exported clipboard until the scope ends, then restores
+        /// this game's own.
+        /// </summary>
+        internal static IDisposable UseClipboard(string exported)
+        {
+            var previous = _clipboard;
+            var parts = (exported ?? "").Split('\n');
+            _clipboard = string.IsNullOrEmpty(parts[0])
+                ? null
+                : new EquipmentClipboard
+                {
+                    Code = parts[0],
+                    IsCivilian = parts.Length > 1 && parts[1] == "1",
+                    SourceUnitName = parts.Length > 2 ? parts[2] : null,
+                };
+            return new ClipboardScope(previous);
+        }
+
+        private sealed class ClipboardScope(EquipmentClipboard previous) : IDisposable
+        {
+            public void Dispose() => _clipboard = previous;
+        }
+
+        /// <summary>
         /// Copy the current equipment set to the clipboard.
         /// </summary>
         public static ControllerAction<bool> CopyEquipment { get; } =
