@@ -374,22 +374,36 @@ namespace Retinues.Domain.Characters.Helpers
             // attempt a reflection call to MBBodyProperty.Clone, which does not exist on any
             // supported game version — every call threw a logged MissingMethodException (nearly
             // two hundred per campaign load) before falling into a tag-dropping manual copy.
-            var clone = MBBodyProperty.CreateFrom(current);
-            if (clone != null)
+            // Not on a co-op player's game: CreateFrom registers the copy with the object manager,
+            // and Bannerlord Coop blocks setting a StringId there, so registering it throws. The
+            // copy below needs no registration.
+            if (!Compatibility.Coop.CoopState.IsClient)
             {
-                Reflection.SetPropertyValue(wc.Base, "BodyPropertyRange", clone);
-                return clone;
+                var clone = MBBodyProperty.CreateFrom(current);
+                if (clone != null)
+                {
+                    Reflection.SetPropertyValue(wc.Base, "BodyPropertyRange", clone);
+                    return clone;
+                }
             }
 #endif
 
-            // BL12 (no CreateFrom): rebuild from the min/max ranges. BL12 has no tag support in
-            // this codebase, so nothing is lost.
+            // BL12 (no CreateFrom), and co-op players' games: rebuild from the min/max ranges.
+            // BL12 has no tag support in this codebase, so nothing is lost there.
             var min1 = wc.Base.GetBodyPropertiesMin();
             var max1 = wc.Base.GetBodyPropertiesMax();
 
             var type = current.GetType();
             var fresh2 = (MBBodyProperty)Activator.CreateInstance(type);
             fresh2?.Init(min1, max1);
+#if BL13 || BL14
+            if (fresh2 != null)
+            {
+                fresh2.HairTags = current.HairTags;
+                fresh2.BeardTags = current.BeardTags;
+                fresh2.TattooTags = current.TattooTags;
+            }
+#endif
 
             if (fresh2 != null)
                 Reflection.SetPropertyValue(wc.Base, "BodyPropertyRange", fresh2);
