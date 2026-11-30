@@ -113,7 +113,9 @@ import/export.
   (`SharedSkillPoolBehavior.SharedSkillPoints`) is global: send it, or make it per player.
 - **Settings. Done (2026-11-30):** see gap 4 below.
 - **Off in co-op v1, with a message:** doctrines (global in 2.0), presets, purge, library import and export.
-- **Strings** for the co-op messages in `loc/`, a short README section, and in-game tests.
+- **Strings and README. Done (2026-11-30).** Every co-op message a player sees goes through `L.S`, and
+  `loc/strings.py` adds them to `strings.json` (other languages fall back to English). A server's refusal and
+  results are in the server's language. The README has a short Coop section.
 
 ## Testing
 
