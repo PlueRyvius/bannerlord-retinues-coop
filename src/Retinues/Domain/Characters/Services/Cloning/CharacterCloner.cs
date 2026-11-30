@@ -252,8 +252,9 @@ namespace Retinues.Domain.Characters.Services.Cloning
 
             try
             {
-                var fresh = (MBCharacterSkills)
-                    Activator.CreateInstance(typeof(MBCharacterSkills), true);
+                var fresh = WCharacter.EnsureSkillTable(
+                    (MBCharacterSkills)Activator.CreateInstance(typeof(MBCharacterSkills), true)
+                );
                 Reflection.SetFieldValue(wc.Base, "DefaultCharacterSkills", fresh);
             }
             catch { }
