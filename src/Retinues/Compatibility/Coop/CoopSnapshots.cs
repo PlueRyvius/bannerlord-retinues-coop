@@ -21,6 +21,12 @@ namespace Retinues.Compatibility.Coop
     /// an edit, when a player joins, and when its periodic check sees a faction change (daily
     /// skill points, troops unlocked by a new fief...). A player's game applies it with
     /// <c>Deserialize</c>, as the library import does, and frees stubs the faction stopped using.
+    ///
+    /// A joining player gets every faction whole. After that the server sends only what changed
+    /// since its last send of that faction: the faction if it changed, the troops that changed, and
+    /// the ids of every troop the faction has. A player's game keeps the server's latest XML of
+    /// each troop, so it can still put back a troop it changed by itself that the server did not
+    /// send again.
     /// </summary>
     [SafeClass]
     public static class CoopSnapshots
@@ -30,9 +36,17 @@ namespace Retinues.Compatibility.Coop
         /// <summary>How often the server looks for factions that changed outside an edit.</summary>
         private static readonly TimeSpan CheckEvery = TimeSpan.FromSeconds(5);
 
-        // Server: factions to send on the next tick, and the payload last sent per faction.
+        // Server: factions to send on the next tick, and what was last sent per faction.
         private static readonly HashSet<string> Changed = new(StringComparer.Ordinal);
-        private static readonly Dictionary<string, string> LastSent = new(StringComparer.Ordinal);
+        private static readonly Dictionary<string, Captured> LastSent = new(StringComparer.Ordinal);
+
+        /// <summary>A faction as captured: its XML, and each troop's XML in order.</summary>
+        private sealed class Captured
+        {
+            public string Faction;
+            public readonly List<(string Id, string Xml)> Troops = [];
+        }
+
         private static DateTime _lastCheck = DateTime.MinValue;
 
         // Server: owner factions the periodic check still has to look at, one per tick.
@@ -43,6 +57,14 @@ namespace Retinues.Compatibility.Coop
             StringComparer.Ordinal
         );
 
+        // Player's game: the server's latest XML per troop id and per faction key.
+        private static readonly Dictionary<string, string> ServerXml = new(StringComparer.Ordinal);
+
+        // Player's game: when it last asked for every faction whole, and whether it should again.
+        private static DateTime _lastResync = DateTime.MinValue;
+        private static bool _resyncWanted;
+        private static readonly TimeSpan ResyncEvery = TimeSpan.FromSeconds(2);
+
         /// <summary>The session ended: forget what was sent and applied.</summary>
         internal static void Reset()
         {
@@ -50,7 +72,10 @@ namespace Retinues.Compatibility.Coop
             LastSent.Clear();
             ToCheck.Clear();
             KnownIds.Clear();
+            ServerXml.Clear();
             _lastCheck = DateTime.MinValue;
+            _lastResync = DateTime.MinValue;
+            _resyncWanted = false;
         }
 
         // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ //
@@ -99,11 +124,13 @@ namespace Retinues.Compatibility.Coop
                 if (faction == null)
                     continue;
 
-                var payload = Capture(faction);
-                if (LastSent.TryGetValue(key, out var last) && last == payload)
+                var now = Capture(faction);
+                LastSent.TryGetValue(key, out var last);
+                var payload = last == null ? Whole(now) : Delta(last, now);
+                if (payload == null)
                     continue;
 
-                LastSent[key] = payload;
+                LastSent[key] = now;
                 broadcast(key, payload);
             }
         }
@@ -116,7 +143,7 @@ namespace Retinues.Compatibility.Coop
             {
                 var key = KeyOf(faction);
                 if (key != null)
-                    list.Add((key, Capture(faction)));
+                    list.Add((key, Whole(Capture(faction))));
             }
             return list;
         }
@@ -132,14 +159,55 @@ namespace Retinues.Compatibility.Coop
                     yield return w;
         }
 
-        private static string Capture(IBaseFaction faction)
+        private static Captured Capture(IBaseFaction faction)
+        {
+            var captured = new Captured { Faction = faction.SerializeAll() };
+            foreach (var troop in TroopsOf(faction))
+                captured.Troops.Add((troop.StringId, troop.SerializeAll()));
+            return captured;
+        }
+
+        /// <summary>The whole faction, as a joining player gets it.</summary>
+        private static string Whole(Captured c)
         {
             var root = new XElement(RootName);
-            Add(root, "Faction", faction.SerializeAll());
+            Add(root, "Faction", c.Faction);
+            foreach (var (_, xml) in c.Troops)
+                Add(root, "Troop", xml);
+            return root.ToString(SaveOptions.DisableFormatting);
+        }
 
-            foreach (var troop in TroopsOf(faction))
-                Add(root, "Troop", troop.SerializeAll());
+        /// <summary>What changed since <paramref name="last"/>, or null when nothing did.</summary>
+        private static string Delta(Captured last, Captured now)
+        {
+            var before = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (var (id, xml) in last.Troops)
+                before[id] = xml;
 
+            var root = new XElement(RootName, new XAttribute("delta", "1"));
+            var changed = false;
+            var sameIds = last.Troops.Count == now.Troops.Count;
+
+            if (now.Faction != last.Faction)
+            {
+                Add(root, "Faction", now.Faction);
+                changed = true;
+            }
+
+            foreach (var (id, xml) in now.Troops)
+            {
+                if (before.TryGetValue(id, out var was) && was == xml)
+                    continue;
+                if (!before.ContainsKey(id))
+                    sameIds = false;
+                Add(root, "Troop", xml);
+                changed = true;
+            }
+
+            if (!changed && sameIds)
+                return null;
+
+            root.Add(new XElement("Ids", string.Join(",", now.Troops.Select(t => t.Id))));
             return root.ToString(SaveOptions.DisableFormatting);
         }
 
@@ -204,26 +272,51 @@ namespace Retinues.Compatibility.Coop
             foreach (var troop in TroopsOf(faction))
                 before.Add(troop.StringId);
 
-            var changed = false;
-            var ids = new HashSet<string>(StringComparer.Ordinal);
+            // The server's latest XML: what this snapshot sent, else what an earlier one did.
+            var delta = (string)root.Attribute("delta") == "1";
+            var ids = new List<string>();
             foreach (var el in root.Elements("Troop"))
             {
                 var xml = el.Value;
                 var id = StringIdOf(xml);
-                var troop = string.IsNullOrEmpty(id) ? null : WCharacter.Get(id);
+                if (string.IsNullOrEmpty(id))
+                    continue;
+                ServerXml[id] = xml;
+                if (!delta)
+                    ids.Add(id);
+            }
+            if (delta)
+                foreach (var id in (root.Element("Ids")?.Value ?? "").Split(','))
+                    if (!string.IsNullOrEmpty(id))
+                        ids.Add(id);
+
+            var factionXml = root.Element("Faction")?.Value;
+            if (!string.IsNullOrEmpty(factionXml))
+                ServerXml[key] = factionXml;
+
+            var changed = false;
+            var used = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var id in ids)
+            {
+                var troop = WCharacter.Get(id);
                 if (troop == null)
                 {
                     Log.Warning($"Co-op: troop '{id}' from the server does not exist here.");
                     continue;
                 }
+                used.Add(id);
 
-                ids.Add(id);
+                // Never sent here whole (cannot happen after a join): ask for every faction.
+                if (!ServerXml.TryGetValue(id, out var xml))
+                {
+                    RequestResync();
+                    continue;
+                }
 
                 // A troop already as the server has it is not applied again: applying is the
-                // costly part (about 20 ms a troop), and a snapshot holds the whole faction.
-                // Comparing with the troop as it is here, not with what was last applied, also
-                // undoes anything this game changed by itself (an edit the server refused, or
-                // an option change here).
+                // costly part (about 20 ms a troop). Comparing with the troop as it is here
+                // also puts back anything this game changed by itself (an edit the server
+                // refused, or an option change here), whether or not the server sent it again.
                 if (SameState(troop.SerializeAll(), xml))
                     continue;
 
@@ -231,19 +324,22 @@ namespace Retinues.Compatibility.Coop
                 changed = true;
             }
 
-            var factionXml = root.Element("Faction")?.Value;
-            if (!string.IsNullOrEmpty(factionXml) && !SameState(faction.SerializeAll(), factionXml))
+            if (
+                ServerXml.TryGetValue(key, out var serverFaction)
+                && !SameState(faction.SerializeAll(), serverFaction)
+            )
             {
-                faction.Deserialize(factionXml);
+                faction.Deserialize(serverFaction);
                 changed = true;
             }
 
             // Troops the faction no longer uses go back to the stub pool, as on the server.
             foreach (var id in before)
             {
-                if (ids.Contains(id) || UsedElsewhere(key, id))
+                if (used.Contains(id) || UsedElsewhere(key, id))
                     continue;
 
+                ServerXml.Remove(id);
                 var troop = WCharacter.Get(id);
                 if (troop != null && troop.IsCustom && troop.IsActiveStub)
                 {
@@ -252,13 +348,39 @@ namespace Retinues.Compatibility.Coop
                     changed = true;
                 }
             }
-            KnownIds[key] = ids;
+            KnownIds[key] = used;
 
             if (!changed)
                 return;
 
             WCharacter.InvalidateTroopSourceCaches();
             RefreshEditor(faction);
+        }
+
+        /// <summary>
+        /// Player's game: asks the server for every faction whole, at most every two seconds (a
+        /// request inside that time goes out when it ends).
+        /// </summary>
+        internal static void RequestResync()
+        {
+            if (!CoopState.IsClient)
+                return;
+            _resyncWanted = true;
+            ClientTick();
+        }
+
+        /// <summary>Player's game, every application tick: sends a resync that had to wait.</summary>
+        internal static void ClientTick()
+        {
+            if (!_resyncWanted || DateTime.UtcNow - _lastResync < ResyncEvery)
+                return;
+            var request = CoopBridge.RequestSnapshots;
+            if (request == null)
+                return;
+
+            _resyncWanted = false;
+            _lastResync = DateTime.UtcNow;
+            request();
         }
 
         private static bool UsedElsewhere(string key, string id)

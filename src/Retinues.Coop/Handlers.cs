@@ -163,6 +163,10 @@ namespace Retinues.Coop.Handlers
                                 ProtocolVersion = CoopBridge.ProtocolVersion,
                             }
                         );
+                    CoopBridge.RequestSnapshots = () =>
+                        network.SendAll(
+                            new RtSnapshotRequest { ProtocolVersion = CoopBridge.ProtocolVersion }
+                        );
                     CoopBridge.Ready = true;
                     Log.Info(
                         $"Co-op: the server accepted protocol {CoopBridge.ProtocolVersion}; troops follow the server."

@@ -189,8 +189,11 @@ yet.**
    the player's game changed by itself, such as an edit the server refused or the encyclopedia visibility an
    option change sets, is undone by the server's next snapshot of that faction. A one-troop edit should then cost a
    player's game about 20 ms plus parsing, an estimate the harness checks.
-   Still open: the payload still holds the whole faction, so an edit sends about 190 KB to each player. Sending
-   only changed troops needs a protocol change.
+   Changed troops only (protocol 10, 2026-12-01): a joining player gets each faction whole; after that the
+   server sends the faction if it changed, the troops that changed and the ids of all the faction's troops. A
+   one-troop edit sends about 6 KB instead of about 190 KB. A player's game keeps the server's latest XML of each
+   troop and still compares every troop of the faction with it, so a troop it changed by itself is put back even
+   when the server doesn't send it again. After a refused edit it asks for every faction whole (at most every 2 s).
 
 ### What's next
 
