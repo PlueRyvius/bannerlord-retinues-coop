@@ -38,8 +38,9 @@ namespace Retinues.Compatibility.Coop
         private const int AnswersStart = 7;
 
         /// <summary>
-        /// Off in co-op v1: doctrines are shared by the whole save, the server's settings win, and
-        /// a purge would wipe every player's troops.
+        /// Off in co-op v1: doctrines are shared by the whole save, the server's settings win, a
+        /// purge would wipe every player's troops, and a library import applies a file that only
+        /// this game has.
         /// </summary>
         private static readonly HashSet<string> Off = new(StringComparer.Ordinal)
         {
@@ -49,11 +50,12 @@ namespace Retinues.Compatibility.Coop
             "ApplyRealisticPreset",
             "CustomPreset",
             "PurgeAll",
+            "ImportLibraryItem",
         };
 
         /// <summary>
-        /// Change only what this game shows (selection, preview, clipboard, reports): run here and
-        /// never sent.
+        /// Change only what this game shows or keeps on its own disk (selection, preview, clipboard,
+        /// exports, the troop library, bug reports): run here and never sent.
         /// </summary>
         private static readonly HashSet<string> Local = new(StringComparer.Ordinal)
         {
@@ -66,6 +68,9 @@ namespace Retinues.Compatibility.Coop
             "SelectRightBannerPopup",
             "Export",
             "CreateBugReport",
+            "DeleteLibraryItem",
+            "EditLibraryItem",
+            "ExportNpcCharactersMod",
         };
 
         // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ //
