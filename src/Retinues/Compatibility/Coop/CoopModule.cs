@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Reflection;
+using Retinues.Editor.MVC.Shared.Controllers;
 using Retinues.Framework.Runtime;
 using Retinues.Utilities;
 
@@ -31,6 +32,11 @@ namespace Retinues.Compatibility.Coop
             _setUp = true;
             CoopState.ModulesLoaded();
             TryLoadAdapter();
+
+            // Editor actions on a player's game go to the server (nothing happens outside a
+            // session or without Coop).
+            if (CoopState.Loaded)
+                ControllerActions.Relay = new CoopActions.ClientRelay();
         }
 
         /// <summary>Every application tick.</summary>
@@ -42,6 +48,8 @@ namespace Retinues.Compatibility.Coop
                 TryLoadAdapter();
             if (!CoopState.Loaded)
                 return;
+
+            ControllerActions.Relay ??= new CoopActions.ClientRelay();
 
             CoopState.Tick();
 

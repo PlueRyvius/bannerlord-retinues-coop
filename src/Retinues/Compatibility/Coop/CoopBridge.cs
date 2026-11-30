@@ -42,6 +42,7 @@ namespace Retinues.Compatibility.Coop
             Ready = false;
             SendAction = null;
             Broadcast = null;
+            CoopSnapshots.Reset();
             try
             {
                 Ended?.Invoke();
@@ -80,7 +81,7 @@ namespace Retinues.Compatibility.Coop
         {
             if (!CoopState.IsServer)
                 return (false, "Not the server.");
-            return (false, "This server's Retinues cannot carry out troop edits yet.");
+            return CoopActions.Run(hero, op, args ?? []);
         }
 
         /// <summary>Client: the server refused or failed an edit, or did one that has something to say.</summary>
@@ -95,13 +96,15 @@ namespace Retinues.Compatibility.Coop
         // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ //
 
         /// <summary>Server: every troop-owning faction's troops, for a joining player.</summary>
-        public static List<(string FactionId, string Payload)> SnapshotsForJoin() => [];
+        public static List<(string FactionId, string Payload)> SnapshotsForJoin() =>
+            CoopSnapshots.ForJoin();
 
         /// <summary>Client: the server sent a faction's troops.</summary>
-        public static void ApplySnapshot(string factionId, string payload) { }
+        public static void ApplySnapshot(string factionId, string payload) =>
+            CoopSnapshots.Apply(factionId, payload);
 
         /// <summary>Every application tick: sends what changed (server).</summary>
-        public static void SnapshotTick() { }
+        public static void SnapshotTick() => CoopSnapshots.Tick();
 
         // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ //
         //                         Helpers                        //
