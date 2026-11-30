@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using Retinues.Domain.Equipments.Wrappers;
 using Retinues.Framework.Behaviors;
 using Retinues.Settings;
-using Retinues.Utilities;
 using TaleWorlds.CampaignSystem.Roster;
 
 namespace Retinues.Behaviors.Unlocks
@@ -22,21 +21,26 @@ namespace Retinues.Behaviors.Unlocks
         /// <summary>
         /// Called when the player discards items.
         /// </summary>
-        protected override void OnItemsDiscardedByPlayer(ItemRoster roster)
+        protected override void OnItemsDiscardedByPlayer(ItemRoster roster) =>
+            UnlockProgress.Add(ItemUnlockNotifier.UnlockMethod.Discards, ProgressFor(roster));
+
+        /// <summary>
+        /// The unlock progress the discarded items earn. Also read on a co-op player's game, where
+        /// Coop's inventory Done keeps the game's discard event from firing (CoopDiscardPatch).
+        /// </summary>
+        internal static List<(WItem Item, int Amount)> ProgressFor(ItemRoster roster)
         {
+            var progress = new List<(WItem Item, int Amount)>();
+
             roster = CheatDiscardFilter.ForUnlocks(roster);
             if (roster == null || roster.Count == 0)
-                return;
+                return progress;
 
             var required = (int)Configuration.RequiredDiscardsToUnlock;
             if (required <= 0)
-                return;
+                return progress;
 
             var perDiscard = Math.Max(1, WItem.UnlockThreshold / required);
-
-            var itemsTouched = 0;
-            var unlocked = new List<WItem>();
-            long totalAdded = 0;
 
             for (var i = 0; i < roster.Count; i++)
             {
@@ -53,31 +57,11 @@ namespace Retinues.Behaviors.Unlocks
                     continue;
 
                 var add = perDiscard * e.Amount;
-                if (add <= 0)
-                    continue;
-
-                var wasUnlocked = wItem.IsUnlocked;
-                var isUnlocked = wItem.IncreaseUnlockProgress(add);
-
-                itemsTouched++;
-                totalAdded += add;
-
-                if (!wasUnlocked && isUnlocked)
-                    unlocked.Add(wItem);
+                if (add > 0)
+                    progress.Add((wItem, add));
             }
 
-            if (unlocked.Count > 0)
-                ItemUnlockNotifier.ItemsUnlocked(
-                    ItemUnlockNotifier.UnlockMethod.Discards,
-                    unlocked
-                );
-
-            if (itemsTouched > 0)
-            {
-                Log.Debug(
-                    $"[Unlocks] Discard progress applied: items={itemsTouched}, newlyUnlocked={unlocked.Count}, totalAdded={totalAdded}."
-                );
-            }
+            return progress;
         }
     }
 }
