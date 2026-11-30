@@ -93,8 +93,13 @@ import/export.
 - **Recruitment:** `WSettlement.Troops` and the volunteer swap should resolve the owner from the settlement or party
   (`TroopOwners.PlayerClanOver`), not `Player.Clan`. Recruit Anywhere in co-op hooks Coop's recruitment like
   1.x's `CoopRecruits`.
-- **Retinues:** `RetinuesBehavior` (default retinue, auto-join, conversion, rank-up) per owner clan; join limits in
-  snapshots.
+- **Retinues. Done for `RetinuesBehavior` (2026-11-30).** Default retinues, unlock progress and unlocked cultures
+  are per player clan (`Player.ActAs` for each of `TroopOwners.PlayerHeroes`). A joining player's clan gets its default
+  retinue when the player first asks for troops. Progress keys stay bare culture ids for the main hero's clan, so
+  single-player saves are unchanged. Quests don't count in co-op yet (the server doesn't know which player a quest
+  was for). Still to do: conversion into retinues runs in the party screen on the player's game, and Coop replays
+  upgrades on the server, where the injected retinue targets don't exist; and progress messages and the unlock pop-up
+  don't reach players. 2.0 has no auto-join or rank-up of its own.
 - **Unlocks and stocks:** these stay global. Send changed `WItem`s to players and show unlock pop-ups there. Relay
   kill and discard counts from players' games (1.x `CoopDiscardPatch`).
 - **Skill points:** `WCharacter.SkillPoints` travels in the snapshot. The shared pool
