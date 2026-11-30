@@ -155,7 +155,9 @@ yet.**
    universal editor is forced off on every game in a session.
 5. **Campaign behaviours that should still run on players' games** (UI-only work, encyclopedia visibility, the
    map-bar hotkeys if any go through campaign events) are now skipped there. Mark them `RunsOnCoopClient`
-   once testing shows which ones.
+   once testing shows which ones. Reviewed 2026-11-30: `DependencyBehavior` runs there now (it only checks this
+   game's modules and warns), and the item unlock notifier and kills already did. Custom events (crafting, option
+   changes) were never skipped. The rest change campaign state, which is the server's.
 6. **Stale attributes on reused stubs:** a stub freed and then reused keeps on the player's game any attribute
    the server's copy doesn't serialize.
 7. **Formatting:** csharpier has not been run (not installed here). Run it before any upstream PR.
