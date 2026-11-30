@@ -20,6 +20,9 @@ namespace Retinues.Behaviors.Unlocks
             Discards,
             Workshops,
             Troops,
+
+            /// <summary>Unlocked on the co-op server for a reason this game did not see.</summary>
+            Other,
         }
 
         /// <summary>

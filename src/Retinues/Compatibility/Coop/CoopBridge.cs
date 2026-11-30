@@ -16,9 +16,9 @@ namespace Retinues.Compatibility.Coop
     {
         /// <summary>
         /// Goes up whenever a message or payload changes shape; both sides must agree. 1.x forks used 1 to 5; 2.0
-        /// payloads (editor actions by name, wrapper XML snapshots) start at 6.
+        /// payloads (editor actions by name, wrapper XML snapshots) start at 6. 7: item unlocks and stocks.
         /// </summary>
-        public const int ProtocolVersion = 6;
+        public const int ProtocolVersion = 7;
 
         // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ //
         //                     Adapter-filled                     //
@@ -43,6 +43,7 @@ namespace Retinues.Compatibility.Coop
             SendAction = null;
             Broadcast = null;
             CoopSnapshots.Reset();
+            CoopItems.Reset();
             try
             {
                 Ended?.Invoke();
@@ -81,6 +82,8 @@ namespace Retinues.Compatibility.Coop
         {
             if (!CoopState.IsServer)
                 return (false, "Not the server.");
+            if (op == CoopItems.ReportOp)
+                return CoopItems.ApplyReport(hero, args ?? []);
             return CoopActions.Run(hero, op, args ?? []);
         }
 
@@ -96,15 +99,28 @@ namespace Retinues.Compatibility.Coop
         // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ //
 
         /// <summary>Server: every troop-owning faction's troops, for a joining player.</summary>
-        public static List<(string FactionId, string Payload)> SnapshotsForJoin() =>
-            CoopSnapshots.ForJoin();
+        public static List<(string FactionId, string Payload)> SnapshotsForJoin()
+        {
+            var all = CoopSnapshots.ForJoin();
+            all.Add((CoopItems.Key, CoopItems.ForJoin()));
+            return all;
+        }
 
-        /// <summary>Client: the server sent a faction's troops.</summary>
-        public static void ApplySnapshot(string factionId, string payload) =>
-            CoopSnapshots.Apply(factionId, payload);
+        /// <summary>Client: the server sent a faction's troops, or the items' unlocks and stocks.</summary>
+        public static void ApplySnapshot(string factionId, string payload)
+        {
+            if (factionId == CoopItems.Key)
+                CoopItems.Apply(payload);
+            else
+                CoopSnapshots.Apply(factionId, payload);
+        }
 
         /// <summary>Every application tick: sends what changed (server).</summary>
-        public static void SnapshotTick() => CoopSnapshots.Tick();
+        public static void SnapshotTick()
+        {
+            CoopSnapshots.Tick();
+            CoopItems.Tick();
+        }
 
         // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ //
         //                         Helpers                        //
