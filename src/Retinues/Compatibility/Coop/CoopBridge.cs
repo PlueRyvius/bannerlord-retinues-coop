@@ -18,9 +18,9 @@ namespace Retinues.Compatibility.Coop
     {
         /// <summary>
         /// Goes up whenever a message or payload changes shape; both sides must agree. 1.x forks used 1 to 5; 2.0
-        /// payloads (editor actions by name, wrapper XML snapshots) start at 6. 7: item unlocks and stocks.
+        /// payloads (editor actions by name, wrapper XML snapshots) start at 6. 7: item unlocks and stocks. 8: notices for one player.
         /// </summary>
-        public const int ProtocolVersion = 7;
+        public const int ProtocolVersion = 8;
 
         // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ //
         //                     Adapter-filled                     //
@@ -203,7 +203,7 @@ namespace Retinues.Compatibility.Coop
             return all;
         }
 
-        /// <summary>Client: the server sent a faction's troops, the items' unlocks and stocks, or the settings.</summary>
+        /// <summary>Client: the server sent a faction's troops, the items' unlocks and stocks, a notice, or the settings.</summary>
         public static void ApplySnapshot(string factionId, string payload)
         {
             if (factionId == SettingsKey)
@@ -215,6 +215,8 @@ namespace Retinues.Compatibility.Coop
 
             if (factionId == CoopItems.Key)
                 CoopItems.Apply(payload);
+            else if (factionId == CoopNotices.Key)
+                CoopNotices.Apply(payload);
             else
                 CoopSnapshots.Apply(factionId, payload);
         }
