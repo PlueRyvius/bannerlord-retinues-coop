@@ -67,6 +67,10 @@ namespace Retinues.Behaviors.Retinues
 
         private void OnOptionChanged(string key, object value)
         {
+            // Making AI clans' retinues is the co-op server's.
+            if (SkipsCampaignLogicHere)
+                return;
+
             if (
                 key == nameof(Configuration.EnableRetinues)
                 || key == nameof(Configuration.EnableAIClanRetinues)
@@ -79,6 +83,9 @@ namespace Retinues.Behaviors.Retinues
 
         private void OnClanLeaderChanged(Hero oldLeader, Hero newLeader)
         {
+            if (SkipsCampaignLogicHere)
+                return;
+
             if (!Configuration.EnableRetinues || !Configuration.EnableAIClanRetinues)
                 return;
 
@@ -100,6 +107,9 @@ namespace Retinues.Behaviors.Retinues
 
         private void OnClanChangedKingdom(Clan clan, Kingdom newKingdom)
         {
+            if (SkipsCampaignLogicHere)
+                return;
+
             if (!Configuration.EnableRetinues || !Configuration.EnableAIClanRetinues)
                 return;
 
@@ -175,6 +185,9 @@ namespace Retinues.Behaviors.Retinues
 
         private void OnClanTierIncreased(Clan clan)
         {
+            if (SkipsCampaignLogicHere)
+                return;
+
             if (!Configuration.EnableRetinues || !Configuration.EnableAIClanRetinues)
                 return;
 
