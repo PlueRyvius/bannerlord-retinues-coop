@@ -9,6 +9,7 @@ using Retinues.Domain.Equipments.Wrappers;
 using Retinues.Domain.Factions;
 using Retinues.Domain.Factions.Wrappers;
 using Retinues.Editor;
+using Retinues.Editor.MVC.Pages.Equipment.Controllers;
 using Retinues.Editor.MVC.Shared.Controllers;
 using Retinues.Editor.MVC.Shared.Controllers.Helpers;
 using Retinues.Framework.Runtime;
@@ -36,6 +37,12 @@ namespace Retinues.Compatibility.Coop
     public static class CoopActions
     {
         private const int AnswersStart = 7;
+
+        /// <summary>
+        /// Pastes this game's clipboard, which the server doesn't have: the clipboard goes in the
+        /// argument's place (the action's own argument is unused).
+        /// </summary>
+        private const string PasteAction = "PasteEquipment";
 
         /// <summary>
         /// Off in co-op v1: doctrines are shared by the whole save, the server's settings win, a
@@ -122,6 +129,9 @@ namespace Retinues.Compatibility.Coop
                     Log.Warning($"Co-op: cannot send '{action.Name}' ({arg?.GetType().Name}).");
                     return false;
                 }
+
+                if (action.Name == PasteAction)
+                    encoded = ClipboardController.ExportClipboard();
 
                 context.Add(encoded);
                 var name = action.Name;
@@ -228,7 +238,11 @@ namespace Retinues.Compatibility.Coop
                     state.Equipment = equipments[setIndex];
                 state.Slot = (EquipmentIndex)ParseInt(a[4], (int)EquipmentIndex.Weapon0);
 
-                if (!TryDecode(action.ArgType, a[6], out var arg))
+                var isPaste = name == PasteAction;
+                using var clipboard = isPaste ? ClipboardController.UseClipboard(a[6]) : null;
+
+                object arg = true;
+                if (!isPaste && !TryDecode(action.ArgType, a[6], out arg))
                     return (false, "The server could not read that edit.");
 
                 var reason = action.Reason(arg);
