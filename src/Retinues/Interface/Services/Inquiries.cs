@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Retinues.Framework.Runtime;
 using Retinues.Interface.Services.Popups;
 using Retinues.Utilities;
@@ -49,6 +50,9 @@ namespace Retinues.Interface.Services
             SoundHandle sound = null
         )
         {
+            if (_replay != null)
+                return;
+
             ShowOrDelay(
                 delayUntilOnWorldMap,
                 () =>
@@ -93,6 +97,18 @@ namespace Retinues.Interface.Services
             SoundHandle sound = null
         )
         {
+            if (TryReplay(out var answer))
+            {
+                if (answer == "y")
+                    onConfirm?.Invoke();
+                return;
+            }
+
+            var tracked = Track();
+            if (tracked != null)
+                onConfirm = tracked.Wrap("y", onConfirm);
+            var onCancel = tracked?.Wrap("n", null);
+
             ShowOrDelay(
                 delayUntilOnWorldMap,
                 () =>
@@ -123,7 +139,7 @@ namespace Retinues.Interface.Services
                                     );
                                 }
                             },
-                            negativeAction: null
+                            negativeAction: onCancel
                         );
 
                         sound?.Play();
@@ -152,6 +168,22 @@ namespace Retinues.Interface.Services
             SoundHandle sound = null
         )
         {
+            if (TryReplay(out var answer))
+            {
+                if (answer == "1")
+                    onChoice1?.Invoke();
+                else if (answer == "2")
+                    onChoice2?.Invoke();
+                return;
+            }
+
+            var tracked = Track();
+            if (tracked != null)
+            {
+                onChoice1 = tracked.Wrap("1", onChoice1);
+                onChoice2 = tracked.Wrap("2", onChoice2);
+            }
+
             ShowOrDelay(
                 delayUntilOnWorldMap,
                 () =>
@@ -227,6 +259,22 @@ namespace Retinues.Interface.Services
             if (elements == null || elements.Count == 0)
                 return;
 
+            if (TryReplay(out var answer))
+            {
+                var index = FirstIndex(answer, "s:");
+                if (index >= 0 && index < elements.Count)
+                    onSelect?.Invoke(elements[index]);
+                return;
+            }
+
+            var tracked = Track();
+            if (tracked != null)
+                onSelect = tracked.Wrap<InquiryElement>(
+                    e => "s:" + elements.IndexOf(e),
+                    onSelect
+                );
+            var onCancel = tracked?.Wrap("n", null);
+
             confirmText ??= GameTexts.FindText("str_accept");
             cancelText ??= GameTexts.FindText("str_cancel");
 
@@ -263,7 +311,7 @@ namespace Retinues.Interface.Services
                                         );
                                     }
                                 },
-                                negativeAction: _ => { }
+                                negativeAction: _ => onCancel?.Invoke()
                             ),
                             pauseGame
                         );
@@ -308,6 +356,28 @@ namespace Retinues.Interface.Services
             if (maxSelectable < minSelectable)
                 maxSelectable = minSelectable;
 
+            if (TryReplay(out var answer))
+            {
+                if (answer.StartsWith("m:"))
+                    onSelect?.Invoke(
+                        [
+                            .. AnswerIndices(answer, "m:")
+                                .Where(i => i >= 0 && i < elements.Count)
+                                .Select(i => elements[i]),
+                        ]
+                    );
+                return;
+            }
+
+            var tracked = Track();
+            if (tracked != null)
+                onSelect = tracked.Wrap<List<InquiryElement>>(
+                    picked =>
+                        "m:" + string.Join(",", (picked ?? []).Select(e => elements.IndexOf(e))),
+                    onSelect
+                );
+            var onCancel = tracked?.Wrap("n", null);
+
             confirmText ??= GameTexts.FindText("str_done");
             cancelText ??= GameTexts.FindText("str_cancel");
 
@@ -341,7 +411,7 @@ namespace Retinues.Interface.Services
                                         );
                                     }
                                 },
-                                negativeAction: _ => { }
+                                negativeAction: _ => onCancel?.Invoke()
                             ),
                             pauseGame
                         );
@@ -372,6 +442,18 @@ namespace Retinues.Interface.Services
             bool delayUntilOnWorldMap = false
         )
         {
+            if (TryReplay(out var answer))
+            {
+                if (answer.StartsWith("t:"))
+                    onConfirm?.Invoke(answer.Substring(2));
+                return;
+            }
+
+            var tracked = Track();
+            if (tracked != null)
+                onConfirm = tracked.Wrap<string>(input => "t:" + input, onConfirm);
+            var onCancel = tracked?.Wrap("n", null);
+
             ShowOrDelay(
                 delayUntilOnWorldMap,
                 () =>
@@ -402,7 +484,7 @@ namespace Retinues.Interface.Services
                                     );
                                 }
                             },
-                            negativeAction: () => { },
+                            negativeAction: () => onCancel?.Invoke(),
                             defaultInputText: defaultInput ?? string.Empty
                         );
 
@@ -432,6 +514,23 @@ namespace Retinues.Interface.Services
             bool delayUntilOnWorldMap = false
         )
         {
+            if (TryReplay(out var answer))
+            {
+                var index = FirstIndex(answer, "c:");
+                if (choices != null && index >= 0 && index < choices.Count)
+                    choices[index].Callback?.Invoke();
+                return;
+            }
+
+            var tracked = Track();
+            if (tracked != null && choices != null)
+            {
+                var wrapped = new List<(TextObject Label, Action Callback)>(choices.Count);
+                for (int i = 0; i < choices.Count; i++)
+                    wrapped.Add((choices[i].Label, tracked.Wrap("c:" + i, choices[i].Callback)));
+                choices = wrapped;
+            }
+
             ShowOrDelay(delayUntilOnWorldMap, () =>
             {
                 try
@@ -449,6 +548,166 @@ namespace Retinues.Interface.Services
                     Log.Exception(e, "Inquiries.MultiChoicePopup failed.");
                 }
             });
+        }
+
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ //
+        //                  Recording and Replay                  //
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ //
+
+        // A multiplayer integration records the answers a player gives to the pop-ups an action
+        // opens, and replays them where the action runs again (the co-op server). Answers, in the
+        // order given: "y"/"n" (confirm), "1"/"2" (two choices), "s:<index>" (select),
+        // "m:<i,j,...>" (multi-select), "t:<text>" (text input), "c:<index>" (multi-choice).
+        // Pop-ups that only inform take no answer and are not shown while replaying.
+
+        [ThreadStatic]
+        private static Recording _recording;
+
+        [ThreadStatic]
+        private static Queue<string> _replay;
+
+        /// <summary>
+        /// Records the answers to the pop-ups opened inside the returned scope, and to pop-ups
+        /// those answers open in turn. <paramref name="onDone"/> runs once the scope is disposed
+        /// and every recorded pop-up has been answered; a pop-up closed without any answer leaves
+        /// it pending.
+        /// </summary>
+        public static IDisposable Record(Action<IReadOnlyList<string>> onDone)
+        {
+            var recording = new Recording(onDone);
+            var previous = _recording;
+            _recording = recording;
+            return new Scope(() =>
+            {
+                _recording = previous;
+                recording.EndSynchronousPart();
+            });
+        }
+
+        /// <summary>
+        /// Inside the returned scope, pop-ups are not shown: each one takes the next of
+        /// <paramref name="answers"/> and runs its callback at once. Missing answers cancel.
+        /// </summary>
+        public static IDisposable Replay(IEnumerable<string> answers)
+        {
+            var previous = _replay;
+            _replay = new Queue<string>(answers ?? []);
+            return new Scope(() => _replay = previous);
+        }
+
+        private static bool TryReplay(out string answer)
+        {
+            answer = null;
+            if (_replay == null)
+                return false;
+
+            answer = _replay.Count > 0 ? _replay.Dequeue() ?? "n" : "n";
+            return true;
+        }
+
+        private static IEnumerable<int> AnswerIndices(string answer, string prefix)
+        {
+            if (answer == null || !answer.StartsWith(prefix))
+                yield break;
+
+            foreach (var part in answer.Substring(prefix.Length).Split(','))
+                if (int.TryParse(part, out var i))
+                    yield return i;
+        }
+
+        private static int FirstIndex(string answer, string prefix)
+        {
+            foreach (var i in AnswerIndices(answer, prefix))
+                return i;
+            return -1;
+        }
+
+        private static Tracked Track() => _recording == null ? null : new Tracked(_recording);
+
+        private sealed class Recording(Action<IReadOnlyList<string>> onDone)
+        {
+            public readonly List<string> Answers = [];
+            public int Open;
+            private bool _ended;
+            private bool _finished;
+
+            public void EndSynchronousPart()
+            {
+                _ended = true;
+                CheckDone();
+            }
+
+            public void CheckDone()
+            {
+                if (!_ended || Open > 0 || _finished)
+                    return;
+
+                _finished = true;
+                try
+                {
+                    onDone?.Invoke(Answers);
+                }
+                catch (Exception e)
+                {
+                    Log.Exception(e, "Inquiries: recording callback failed.");
+                }
+            }
+        }
+
+        /// <summary>One recorded pop-up: the first of its callbacks to run gives its answer.</summary>
+        private sealed class Tracked
+        {
+            private readonly Recording _owner;
+            private bool _answered;
+
+            public Tracked(Recording owner)
+            {
+                _owner = owner;
+                owner.Open++;
+            }
+
+            public Action Wrap(string answer, Action callback) => () => Answer(answer, callback);
+
+            public Action<T> Wrap<T>(Func<T, string> answer, Action<T> callback) =>
+                value => Answer(answer(value), () => callback?.Invoke(value));
+
+            private void Answer(string answer, Action callback)
+            {
+                if (_answered)
+                {
+                    callback?.Invoke();
+                    return;
+                }
+
+                _answered = true;
+                _owner.Answers.Add(answer);
+
+                // Pop-ups the answer opens belong to the same recording.
+                var outer = _recording;
+                _recording = _owner;
+                try
+                {
+                    callback?.Invoke();
+                }
+                finally
+                {
+                    _recording = outer;
+                    _owner.Open--;
+                    _owner.CheckDone();
+                }
+            }
+        }
+
+        private sealed class Scope(Action onDispose) : IDisposable
+        {
+            private Action _onDispose = onDispose;
+
+            public void Dispose()
+            {
+                var action = _onDispose;
+                _onDispose = null;
+                action?.Invoke();
+            }
         }
 
         // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ //
