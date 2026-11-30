@@ -117,6 +117,12 @@ namespace Retinues.Settings
         /// </summary>
         void SetSessionValue(object value);
 
+        /// <summary>
+        /// The value the config file keeps: <see cref="GetObject"/> without a co-op session's
+        /// value, so the server's settings never overwrite a player's own.
+        /// </summary>
+        object GetObjectToSave();
+
         /// <summary>Co-op: the session ended; the stored value applies again.</summary>
         void ClearSessionValue();
     }
@@ -270,13 +276,7 @@ namespace Retinues.Settings
                 if (_hasSessionValue)
                     return _sessionValue;
 
-                if (IsDisabled)
-                    return DisabledOverride;
-
-                if (!IsDependencySatisfied() && _hasDependsOnDisabledOverride)
-                    return _dependsOnDisabledOverride;
-
-                return _value;
+                return OwnValue;
             }
             set
             {
@@ -397,6 +397,26 @@ namespace Retinues.Settings
         /// Get the raw stored value, bypassing disabled/dependency overrides.
         /// </summary>
         public object GetStoredObject() => _value;
+
+        /// <summary>
+        /// The value without a co-op session's: what this game's own settings say, with the
+        /// option's disabled and dependency overrides. This is what the config file keeps.
+        /// </summary>
+        private T OwnValue
+        {
+            get
+            {
+                if (_disabled)
+                    return DisabledOverride;
+
+                if (!IsDependencySatisfied() && _hasDependsOnDisabledOverride)
+                    return _dependsOnDisabledOverride;
+
+                return _value;
+            }
+        }
+
+        public object GetObjectToSave() => OwnValue;
 
         public void SetSessionValue(object value)
         {
