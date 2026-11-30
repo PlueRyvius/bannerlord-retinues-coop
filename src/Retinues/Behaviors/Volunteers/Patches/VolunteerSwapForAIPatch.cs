@@ -1,6 +1,7 @@
 using System;
 using HarmonyLib;
 using Retinues.Compatibility;
+using Retinues.Domain;
 using Retinues.Domain.Characters.Services.Matching;
 using Retinues.Domain.Characters.Wrappers;
 using Retinues.Domain.Parties.Wrappers;
@@ -60,7 +61,7 @@ namespace Retinues.Behaviors.Volunteers.Patches
                 var wc = WCharacter.Get(troop);
                 // ATC chooses a fresh troop immediately before ApplyInternal. Resolve
                 // that offer here, before the engine computes price and consumes stock.
-                if (!IsFactionCustomTroop(wc) && side1Party != null && !side1Party.IsMainParty
+                if (!IsFactionCustomTroop(wc) && side1Party != null && !TroopOwners.IsPlayerParty(side1Party)
                     && individual?.VolunteerTypes != null && bitCode >= 0
                     && bitCode < individual.VolunteerTypes.Length && individual.VolunteerTypes[bitCode] == troop)
                 {
@@ -103,8 +104,9 @@ namespace Retinues.Behaviors.Volunteers.Patches
                     }
                 }
 
-                // Player gets a separate view override when opening the recruit menu.
-                if (side1Party != null && side1Party.IsMainParty)
+                // Player gets a separate view override when opening the recruit menu (in co-op,
+                // every player: the server swaps for them when they hire).
+                if (side1Party != null && TroopOwners.IsPlayerParty(side1Party))
                     return;
 
                 if (Compatibility.Interops.ImprovedGarrisons.ImprovedGarrisonsPatcher.IsApprovedOffer(

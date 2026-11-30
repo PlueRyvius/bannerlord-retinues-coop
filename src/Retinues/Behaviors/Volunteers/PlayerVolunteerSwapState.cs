@@ -40,6 +40,24 @@ namespace Retinues.Behaviors.Volunteers
                         ?.Base;
 
                 var settlement = baseSettlement != null ? WSettlement.Get(baseSettlement) : null;
+                TryBeginSwap(settlement);
+            }
+            catch (Exception ex)
+            {
+                Log.Exception(ex, "Recruitement: player volunteer swap begin failed.");
+            }
+        }
+
+        /// <summary>
+        /// Begins the swap for the settlement, for the hero <see cref="Player"/> resolves to. The
+        /// co-op server calls it as the hiring player, so the volunteers match what that player saw.
+        /// </summary>
+        internal static void TryBeginSwap(WSettlement settlement)
+        {
+            if (Safety.Uninstall.UninstallBehavior.IsPrepared)
+                return;
+            try
+            {
                 if (settlement == null)
                     return;
 

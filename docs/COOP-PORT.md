@@ -90,9 +90,12 @@ import/export.
 
 ### 4. Later (after the first three build and pass in game)
 
-- **Recruitment:** `WSettlement.Troops` and the volunteer swap should resolve the owner from the settlement or party
-  (`TroopOwners.PlayerClanOver`), not `Player.Clan`. Recruit Anywhere in co-op hooks Coop's recruitment like
-  1.x's `CoopRecruits`.
+- **Recruitment. Done (2026-11-30).** A player's game swaps volunteers for that player's troops, and Coop hires on
+  the server against the notable's slot. `Compatibility/Coop/CoopRecruits` hooks Coop's hire handler and applies the
+  same deterministic swap as the hiring player (`Player.ActAs`), then restores the slots. Checks that meant "the
+  player" (`IsMainParty`) use `TroopOwners.IsPlayerParty`. With `Player.ActAs`, `WSettlement.Troops` already resolves
+  the hiring player's clan and kingdom, so `PlayerClanOver` was not needed there. In game, a hire in the clan's own
+  town joins as the clan's troop on both sides.
 - **Retinues:** `RetinuesBehavior` (default retinue, auto-join, conversion, rank-up) per owner clan; join limits in
   snapshots.
 - **Unlocks and stocks. Done (2026-11-30).** They stay global. `Compatibility/Coop/CoopItems` sends every item with
@@ -103,8 +106,7 @@ import/export.
   both sides. Protocol 7.
 - **Skill points:** `WCharacter.SkillPoints` travels in the snapshot. The shared pool
   (`SharedSkillPoolBehavior.SharedSkillPoints`) is global: send it, or make it per player.
-- **Settings:** the server's options win. Send them in the hello reply (1.x `SettingsForJoin`) and lock the Settings
-  page on players' games. Force the universal editor off there.
+- **Settings. Done (2026-11-30):** see gap 4 below.
 - **Off in co-op v1, with a message:** doctrines (global in 2.0), presets, purge, library import and export.
 - **Strings** for the co-op messages in `loc/`, a short README section, and in-game tests.
 
@@ -132,16 +134,19 @@ yet.**
 
 ### Known gaps in steps 1 to 3 (check in game first)
 
-1. **Coop's blocked constructors.** The player's game now runs each edit locally before the server does. Cloning a
-   troop (add upgrade) may hit constructors Coop blocks on clients (1.x: `MBCharacterSkills`, body properties). If
-   so, skip the local run for those actions: relay them without recording and accept no pop-ups for them.
+1. **Coop's blocked constructors. Fixed for skills (2026-11-30).** Coop skips `MBCharacterSkills`' constructor on
+   players' games, so a troop cloned there (Add upgrade) had no skill table, and the server's snapshot could not set
+   its skills. `WCharacter.EnsureSkillTable` fills it in, as 1.x did; in game the new troop's skills now match the
+   server's. Coop 0.1.8 blocks only `MBBodyProperty`'s StringId setter, not its constructor.
 2. **Local side effects the snapshot doesn't undo:** gold and influence (Coop syncs them from the server, so they
    correct once the server's value changes), `WItem` stocks and unlocks, the shared skill pool. These only drift
    when the server refuses an edit the player's game allowed.
 3. **Paste** relays, but the clipboard is on the player's game. Send the clipboard with the action, or relay paste
    as the slot-by-slot equips it makes.
-4. **Settings:** the player's game still uses its own options (the hello reply sends none yet), and the universal
-   editor is not forced off. The relay refuses non-Player-mode edits, but the button still shows.
+4. **Settings. Fixed (2026-11-30).** Each option takes a session value (`IOption.SetSessionValue`) that wins over
+   the stored one, is never saved, and shows the option as disabled on the Settings page. The server sends every
+   option in the hello reply and again within a second of a change (snapshot key `retinues:settings`). The
+   universal editor is forced off on every game in a session.
 5. **Campaign behaviours that should still run on players' games** (UI-only work, encyclopedia visibility, the
    map-bar hotkeys if any go through campaign events) are now skipped there. Mark them `RunsOnCoopClient`
    once testing shows which ones.

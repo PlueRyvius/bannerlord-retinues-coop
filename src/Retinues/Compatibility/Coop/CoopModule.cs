@@ -53,6 +53,10 @@ namespace Retinues.Compatibility.Coop
 
             CoopState.Tick();
 
+            // Server: players hire their own troops from volunteers.
+            if (CoopState.IsServer)
+                CoopRecruits.EnsurePatched();
+
             if (_sessionTick != null)
             {
                 try
