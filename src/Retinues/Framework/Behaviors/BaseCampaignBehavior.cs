@@ -39,6 +39,13 @@ namespace Retinues.Framework.Behaviors
         public virtual bool IsActive => true;
 
         /// <summary>
+        /// If true, events also run on a Bannerlord Coop player's game. By default they do not:
+        /// the co-op server runs Retinues' campaign logic for everyone, and a player's game only
+        /// shows the result (changes made there would not reach the server).
+        /// </summary>
+        public virtual bool RunsOnCoopClient => false;
+
+        /// <summary>
         /// Register behavior events and custom events.
         /// </summary>
         public sealed override void RegisterEvents()
@@ -573,6 +580,9 @@ namespace Retinues.Framework.Behaviors
                 return;
 
             if (!IsActive)
+                return;
+
+            if (!RunsOnCoopClient && Compatibility.Coop.CoopState.IsClient)
                 return;
 
             if (action == null)
