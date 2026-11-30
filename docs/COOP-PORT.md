@@ -75,14 +75,15 @@ import/export.
 
 ### 3. The server-owned edit relay and snapshots
 
-- `ControllerAction`: a static hook before `Execute`. On a Coop player's game it hands the action's name, its
-  argument and the editor context (faction, troop, equipment set, slot, batch modifiers) to `CoopBridge`, which
-  sends it and skips the local execution.
+- `ControllerAction`: a static hook around `Execute`. Many actions ask for input in pop-ups inside `Execute`
+  (rename, culture and race lists, confirmations), so the hook can't relay before `Execute`. On a Coop player's game
+  the action runs as usual while `Inquiries` records the pop-up answers. Then the action's name, argument, the
+  editor context (faction, troop, equipment set, slot, batch size) and the answers go to the server.
 - Server: `CoopActions.Run(hero, ...)` checks `TroopOwners.CanEdit(hero, faction)`, builds a Player-mode `EditorState`
-  for that faction and troop, and runs the named action inside `Player.ActAs(hero)`. The action's own `Allow` checks
-  decide whether it runs. Confirm pop-ups answer yes on the server, and batch input comes from the relayed modifiers.
-- A table of actions: relayed (edits), local (selection, preview, clipboard copy, manual, statistics) or off
-  (doctrines, presets, purge, export, library import).
+  for that faction and troop, and runs the named action inside `Player.ActAs(hero)`, replaying the answers. The
+  action's own conditions decide whether it runs, and batch input comes from the relayed modifiers.
+- A table of actions: relayed (edits), local (selection, preview, clipboard copy, statistics, export, the troop
+  library) or off (doctrines, presets, purge, library import).
 - Snapshots: after an edit, and when a player joins, the server sends each owner faction's `SerializeAll()` with its
   troops' `SerializeAll()`. The player's game deserializes them, releases stubs the faction no longer uses,
   invalidates the troop caches, and fires the editor's `UIEvent.Faction` and `UIEvent.Character`.
@@ -101,8 +102,6 @@ import/export.
 - **Settings:** the server's options win. Send them in the hello reply (1.x `SettingsForJoin`) and lock the Settings
   page on players' games. Force the universal editor off there.
 - **Off in co-op v1, with a message:** doctrines (global in 2.0), presets, purge, library import and export.
-- **Confirm pop-ups on players' games:** actions that ask before changing anything (reset skills, the first skill
-  decrease, remove troop) skip the question when relayed. Ask on the player's game first.
 - **Strings** for the co-op messages in `loc/`, a short README section, and in-game tests.
 
 ## Testing
@@ -112,6 +111,48 @@ ModderLords' in-game harness on EtherCat:
 Retinues steps (`ModderLords.Tests.Retinues`) call the 1.x API (`WFaction`, managers) and need rewriting for 2.0
 (`WClan`, `ControllerAction`s).
 
-## Status
+## Status (2026-11-29)
 
-See the end of this file; it is updated as the steps land.
+Steps 1 to 3 are written and build (Debug and Release, BL15, against Coop 0.1.8). **None of it has run in a game
+yet.**
+
+- **Step 1, done:** `src/Retinues.Coop` (messages, handlers, protocol 6), `Compatibility/Coop/{CoopState,
+  CoopModule,CoopBridge}`, hooks in `SubModule`, `build.sh` and the solution.
+- **Step 2, done:** `Domain/TroopOwners`, `Player.ActAs`. Troop unlocks run per player and AI retinues skip player
+  clans. Campaign events don't run on players' games. Stubs raised to 5000. Fork saves migrate per faction (the
+  contract test freezes field 100).
+- **Step 3, done in this form:** `ControllerActions` (registry and relay hook), `Inquiries` record and replay,
+  `InputHelper.Force`, `Compatibility/Coop/{CoopActions,CoopSnapshots}`. The relay is **optimistic**: the player's
+  game runs the edit (which is how its pop-ups get answered), and the server's snapshot then replaces the local
+  result.
+
+### Known gaps in steps 1 to 3 (check in game first)
+
+1. **Coop's blocked constructors.** The player's game now runs each edit locally before the server does. Cloning a
+   troop (add upgrade) may hit constructors Coop blocks on clients (1.x: `MBCharacterSkills`, body properties). If
+   so, skip the local run for those actions: relay them without recording and accept no pop-ups for them.
+2. **Local side effects the snapshot doesn't undo:** gold and influence (Coop syncs them from the server, so they
+   correct once the server's value changes), `WItem` stocks and unlocks, the shared skill pool. These only drift
+   when the server refuses an edit the player's game allowed.
+3. **Paste** relays, but the clipboard is on the player's game. Send the clipboard with the action, or relay paste
+   as the slot-by-slot equips it makes.
+4. **Settings:** the player's game still uses its own options (the hello reply sends none yet), and the universal
+   editor is not forced off. The relay refuses non-Player-mode edits, but the button still shows.
+5. **Campaign behaviours that should still run on players' games** (UI-only work, encyclopedia visibility, the
+   map-bar hotkeys if any go through campaign events) are now skipped there. Mark them `RunsOnCoopClient`
+   once testing shows which ones.
+6. **Stale attributes on reused stubs:** a stub freed and then reused keeps on the player's game any attribute
+   the server's copy doesn't serialize.
+7. **Formatting:** csharpier has not been run (not installed here). Run it before any upstream PR.
+8. **Snapshot cost:** the server serializes every player-owned faction every 5 s to detect changes. Measure it with
+   several players. If it is slow, use the dirty flags instead.
+
+### What's next
+
+1. Build with `-p:DeployToGame=true` (or `build.sh`) into a test game, and run the harness on EtherCat. First
+   rewrite the harness's Retinues steps (`D:\Modderlords\src\ModderLords.Tests.Retinues`) for 2.0: `WClan` in
+   place of `WFaction`, and drive edits through `ControllerActions.Find(name).Execute(arg)` with an `EditorState`
+   (that is also how the server runs them).
+2. Fix what that shows, starting with gaps 1, 4 and 5.
+3. Step 4 items in order: recruitment, retinues, unlocks and stocks, settings, the off-with-a-message list,
+   confirm pop-ups, strings, the README section.
