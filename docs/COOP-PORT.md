@@ -99,8 +99,7 @@ import/export.
   kill and discard counts from players' games (1.x `CoopDiscardPatch`).
 - **Skill points:** `WCharacter.SkillPoints` travels in the snapshot. The shared pool
   (`SharedSkillPoolBehavior.SharedSkillPoints`) is global: send it, or make it per player.
-- **Settings:** the server's options win. Send them in the hello reply (1.x `SettingsForJoin`) and lock the Settings
-  page on players' games. Force the universal editor off there.
+- **Settings. Done (2026-11-30):** see gap 4 below.
 - **Off in co-op v1, with a message:** doctrines (global in 2.0), presets, purge, library import and export.
 - **Strings** for the co-op messages in `loc/`, a short README section, and in-game tests.
 
@@ -136,8 +135,10 @@ yet.**
    when the server refuses an edit the player's game allowed.
 3. **Paste** relays, but the clipboard is on the player's game. Send the clipboard with the action, or relay paste
    as the slot-by-slot equips it makes.
-4. **Settings:** the player's game still uses its own options (the hello reply sends none yet), and the universal
-   editor is not forced off. The relay refuses non-Player-mode edits, but the button still shows.
+4. **Settings. Fixed (2026-11-30).** Each option takes a session value (`IOption.SetSessionValue`) that wins over
+   the stored one, is never saved, and shows the option as disabled on the Settings page. The server sends every
+   option in the hello reply and again within a second of a change (snapshot key `retinues:settings`). The
+   universal editor is forced off on every game in a session.
 5. **Campaign behaviours that should still run on players' games** (UI-only work, encyclopedia visibility, the
    map-bar hotkeys if any go through campaign events) are now skipped there. Mark them `RunsOnCoopClient`
    once testing shows which ones.
