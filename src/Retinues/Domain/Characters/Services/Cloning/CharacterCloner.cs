@@ -274,7 +274,7 @@ namespace Retinues.Domain.Characters.Services.Cloning
             try
             {
                 // FillFrom assigns _equipmentRoster by reference, so we must break it.
-                var fresh = new MBEquipmentRoster();
+                var fresh = WCharacter.NewEquipmentRoster();
                 Reflection.SetFieldValue(wc.Base, "_equipmentRoster", fresh);
 
                 // The WCharacter wrapper caches an MEquipmentRoster that wraps the OLD
