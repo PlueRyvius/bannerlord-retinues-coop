@@ -137,8 +137,9 @@ yet.**
 2. **Local side effects the snapshot doesn't undo:** gold and influence (Coop syncs them from the server, so they
    correct once the server's value changes), `WItem` stocks and unlocks, the shared skill pool. These only drift
    when the server refuses an edit the player's game allowed.
-3. **Paste** relays, but the clipboard is on the player's game. Send the clipboard with the action, or relay paste
-   as the slot-by-slot equips it makes.
+3. **Paste. Fixed (2026-11-30).** The player's game sends its clipboard in the paste action's argument place, and
+   the server uses it for that action only (`ClipboardController.UseClipboard`). In game a pasted set reaches the
+   server.
 4. **Settings. Fixed (2026-11-30).** Each option takes a session value (`IOption.SetSessionValue`) that wins over
    the stored one, is never saved, and shows the option as disabled on the Settings page. The server sends every
    option in the hello reply and again within a second of a change (snapshot key `retinues:settings`). The
