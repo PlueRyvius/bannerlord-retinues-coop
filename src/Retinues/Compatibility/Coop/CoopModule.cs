@@ -43,6 +43,8 @@ namespace Retinues.Compatibility.Coop
             if (!CoopState.Loaded)
                 return;
 
+            CoopState.Tick();
+
             if (_sessionTick != null)
             {
                 try

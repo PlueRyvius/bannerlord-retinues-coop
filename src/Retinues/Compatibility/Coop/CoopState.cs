@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Reflection;
 using HarmonyLib;
+using Retinues.Domain;
 using Retinues.Framework.Runtime;
 using Retinues.Utilities;
 using TaleWorlds.CampaignSystem;
@@ -24,6 +25,8 @@ namespace Retinues.Compatibility.Coop
         private static FieldInfo _scope;
         private static PropertyInfo _isServer;
         private static MethodInfo _isPlayerHero;
+        private static bool _serverFolder;
+        private static bool _serverKnown;
 
         /// <summary>True once it is known whether Coop is loaded.</summary>
         public static bool Resolved { get; private set; }
@@ -58,15 +61,15 @@ namespace Retinues.Compatibility.Coop
             get
             {
                 Resolve();
+                if (_serverKnown)
+                    return true;
                 try
                 {
-                    if (
-                        Directory
-                            .GetCurrentDirectory()
-                            .EndsWith("Win64_Shipping_Server", StringComparison.OrdinalIgnoreCase)
-                    )
-                        return true;
-                    return _isServer != null && (bool)_isServer.GetValue(null, null);
+                    // Asked on every campaign event; the folder never changes and IsServer only
+                    // ever turns on, so a yes is kept.
+                    if (_serverFolder || (_isServer != null && (bool)_isServer.GetValue(null, null)))
+                        _serverKnown = true;
+                    return _serverKnown;
                 }
                 catch
                 {
@@ -104,6 +107,33 @@ namespace Retinues.Compatibility.Coop
             }
         }
 
+        /// <summary>
+        /// Keeps TroopOwners in step with the session: while one runs, every player hero's clan and
+        /// kingdom own troops; otherwise single-player rules apply. Called every application tick.
+        /// </summary>
+        public static void Tick()
+        {
+            var want = InSession && _isPlayerHero != null;
+            var hooked = TroopOwners.IsPlayerHeroOverride == (Func<Hero, bool>)OwnerHook;
+            if (want == hooked)
+                return;
+
+            TroopOwners.IsPlayerHeroOverride = want ? OwnerHook : null;
+            Log.Info(
+                want
+                    ? "Coop session: every player's clan and kingdom own their own troops."
+                    : "No Coop session: single-player troop ownership."
+            );
+        }
+
+        // Cached delegate so the hook can be recognised by reference.
+        private static readonly Func<Hero, bool> OwnerHook = IsPlayerHeroOrMain;
+
+        // The main hero stays an owner: on a player's game it is that player, and on the server it is
+        // the save's original hero, whose troops a single-player save brought along.
+        private static bool IsPlayerHeroOrMain(Hero hero) =>
+            hero != null && (hero == Hero.MainHero || IsPlayerHero(hero));
+
         /// <summary>True when Coop's player list can be read.</summary>
         public static bool CanReadPlayers
         {
@@ -118,6 +148,17 @@ namespace Retinues.Compatibility.Coop
         {
             if (Resolved)
                 return;
+
+            try
+            {
+                _serverFolder = Directory
+                    .GetCurrentDirectory()
+                    .EndsWith("Win64_Shipping_Server", StringComparison.OrdinalIgnoreCase);
+            }
+            catch
+            {
+                _serverFolder = false;
+            }
 
             Type container = null,
                 info = null,
