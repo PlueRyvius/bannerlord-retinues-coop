@@ -46,6 +46,15 @@ namespace Retinues.Framework.Behaviors
         public virtual bool RunsOnCoopClient => false;
 
         /// <summary>
+        /// True on a Bannerlord Coop player's game for a behavior that does not run there. Events
+        /// registered through <see cref="RegisterCustomEvents"/> (option changes, extra campaign
+        /// events) bypass the guard that keeps the others off players' games, so their handlers
+        /// check this before running campaign logic.
+        /// </summary>
+        protected bool SkipsCampaignLogicHere =>
+            !RunsOnCoopClient && Compatibility.Coop.CoopState.IsClient;
+
+        /// <summary>
         /// Register behavior events and custom events.
         /// </summary>
         public sealed override void RegisterEvents()
@@ -582,7 +591,7 @@ namespace Retinues.Framework.Behaviors
             if (!IsActive)
                 return;
 
-            if (!RunsOnCoopClient && Compatibility.Coop.CoopState.IsClient)
+            if (SkipsCampaignLogicHere)
                 return;
 
             if (action == null)

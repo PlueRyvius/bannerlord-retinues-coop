@@ -17,6 +17,10 @@ namespace Retinues.Behaviors.Troops
 
         private void OnOptionChanged(string key, object value)
         {
+            // Unlocking troops is the co-op server's.
+            if (SkipsCampaignLogicHere)
+                return;
+
             if (
                 key == nameof(Configuration.ClanTroopsUnlock)
                 || key == nameof(Configuration.KingdomTroopsUnlock)

@@ -51,7 +51,8 @@ namespace Retinues.Behaviors.Retinues
 
                 // If retinues are enabled mid-session, ensure the player has default
                 // retinue troops so the map bar Troops button becomes available immediately.
-                if (Configuration.EnableRetinues)
+                // Not on a co-op player's game: making troops is the server's.
+                if (Configuration.EnableRetinues && !SkipsCampaignLogicHere)
                 {
                     EnsureDefaultRetinueForPlayerClan();
                     EnsureDefaultRetinueForPlayerKingdom();
