@@ -131,9 +131,24 @@ namespace Retinues
             Log.Debug("SubModule unloaded.");
         }
 
+        /// <summary>
+        /// Called once the main menu is about to show.
+        /// </summary>
+        protected override void OnBeforeInitialModuleScreenSetAsRoot()
+        {
+            base.OnBeforeInitialModuleScreenSetAsRoot();
+
+            // Bannerlord Coop support (does nothing without Coop).
+            Compatibility.Coop.CoopModule.Setup();
+        }
+
         protected override void OnApplicationTick(float dt)
         {
             base.OnApplicationTick(dt);
+
+            // Bannerlord Coop support; also its setup on the dedicated server, which has no main menu.
+            Compatibility.Coop.CoopModule.Tick();
+
             Interface.Services.Popups.BugReportPopupLayer.Tick();
             Diagnostics.BugReports.BugReportService.Tick();
         }

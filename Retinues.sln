@@ -7,6 +7,8 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{827E0CD3-B72
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Retinues", "src\Retinues\Retinues.csproj", "{9828BB98-D901-469C-A242-C58EC397DBF3}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Retinues.Coop", "src\Retinues.Coop\Retinues.Coop.csproj", "{A55A8187-14E2-415E-9936-564DF6B280CD}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -29,12 +31,24 @@ Global
 		{9828BB98-D901-469C-A242-C58EC397DBF3}.Release|x64.Build.0 = Release|Any CPU
 		{9828BB98-D901-469C-A242-C58EC397DBF3}.Release|x86.ActiveCfg = Release|Any CPU
 		{9828BB98-D901-469C-A242-C58EC397DBF3}.Release|x86.Build.0 = Release|Any CPU
-
+		{A55A8187-14E2-415E-9936-564DF6B280CD}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A55A8187-14E2-415E-9936-564DF6B280CD}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A55A8187-14E2-415E-9936-564DF6B280CD}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{A55A8187-14E2-415E-9936-564DF6B280CD}.Debug|x64.Build.0 = Debug|Any CPU
+		{A55A8187-14E2-415E-9936-564DF6B280CD}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{A55A8187-14E2-415E-9936-564DF6B280CD}.Debug|x86.Build.0 = Debug|Any CPU
+		{A55A8187-14E2-415E-9936-564DF6B280CD}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A55A8187-14E2-415E-9936-564DF6B280CD}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A55A8187-14E2-415E-9936-564DF6B280CD}.Release|x64.ActiveCfg = Release|Any CPU
+		{A55A8187-14E2-415E-9936-564DF6B280CD}.Release|x64.Build.0 = Release|Any CPU
+		{A55A8187-14E2-415E-9936-564DF6B280CD}.Release|x86.ActiveCfg = Release|Any CPU
+		{A55A8187-14E2-415E-9936-564DF6B280CD}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{9828BB98-D901-469C-A242-C58EC397DBF3} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
+		{A55A8187-14E2-415E-9936-564DF6B280CD} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 	EndGlobalSection
 EndGlobal
