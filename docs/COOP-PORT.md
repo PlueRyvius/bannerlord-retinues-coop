@@ -90,9 +90,12 @@ import/export.
 
 ### 4. Later (after the first three build and pass in game)
 
-- **Recruitment:** `WSettlement.Troops` and the volunteer swap should resolve the owner from the settlement or party
-  (`TroopOwners.PlayerClanOver`), not `Player.Clan`. Recruit Anywhere in co-op hooks Coop's recruitment like
-  1.x's `CoopRecruits`.
+- **Recruitment. Done (2026-11-30).** A player's game swaps volunteers for that player's troops, and Coop hires on
+  the server against the notable's slot. `Compatibility/Coop/CoopRecruits` hooks Coop's hire handler and applies the
+  same deterministic swap as the hiring player (`Player.ActAs`), then restores the slots. Checks that meant "the
+  player" (`IsMainParty`) use `TroopOwners.IsPlayerParty`. With `Player.ActAs`, `WSettlement.Troops` already resolves
+  the hiring player's clan and kingdom, so `PlayerClanOver` was not needed there. In game, a hire in the clan's own
+  town joins as the clan's troop on both sides.
 - **Retinues:** `RetinuesBehavior` (default retinue, auto-join, conversion, rank-up) per owner clan; join limits in
   snapshots.
 - **Unlocks and stocks:** these stay global. Send changed `WItem`s to players and show unlock pop-ups there. Relay
