@@ -454,6 +454,34 @@ namespace Retinues.Settings
         }
 
         /// <summary>
+        /// Co-op: sets the value an option has for this session (see <see cref="IOption.SetSessionValue"/>).
+        /// False if there is no such option or the value does not fit it.
+        /// </summary>
+        public static bool SetSessionValue(string key, object value)
+        {
+            if (string.IsNullOrEmpty(key) || !TryGetOption(key, out var option) || option == null)
+                return false;
+
+            try
+            {
+                option.SetSessionValue(value);
+                return true;
+            }
+            catch (Exception e)
+            {
+                Log.Warning($"Co-op: option '{key}' can't take '{value}': {e.Message}");
+                return false;
+            }
+        }
+
+        /// <summary>Co-op: the session ended; every option uses its stored value again.</summary>
+        public static void ClearSessionValues()
+        {
+            foreach (var option in Options)
+                option?.ClearSessionValue();
+        }
+
+        /// <summary>
         /// Try to get an option by key (case-insensitive).
         /// </summary>
         public static bool TryGetOption(string key, out IOption option)

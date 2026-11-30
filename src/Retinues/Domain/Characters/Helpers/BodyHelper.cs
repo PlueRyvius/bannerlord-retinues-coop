@@ -374,7 +374,7 @@ namespace Retinues.Domain.Characters.Helpers
             // attempt a reflection call to MBBodyProperty.Clone, which does not exist on any
             // supported game version — every call threw a logged MissingMethodException (nearly
             // two hundred per campaign load) before falling into a tag-dropping manual copy.
-            var clone = MBBodyProperty.CreateFrom(current);
+            var clone = CopyBodyRange(current);
             if (clone != null)
             {
                 Reflection.SetPropertyValue(wc.Base, "BodyPropertyRange", clone);
@@ -397,6 +397,29 @@ namespace Retinues.Domain.Characters.Helpers
             return fresh2;
         }
 
+#if BL13 || BL14
+        /// <summary>
+        /// A copy of a body range, tags included. On a co-op player's game the copy is made by hand:
+        /// MBBodyProperty.CreateFrom registers it with the object manager, and Bannerlord Coop blocks
+        /// setting a StringId there, so registering it throws.
+        /// </summary>
+        private static MBBodyProperty CopyBodyRange(MBBodyProperty source)
+        {
+            if (source == null)
+                return null;
+
+            if (!Compatibility.Coop.CoopState.IsClient)
+                return MBBodyProperty.CreateFrom(source);
+
+            var copy = (MBBodyProperty)Activator.CreateInstance(source.GetType());
+            copy.Init(source.BodyPropertyMin, source.BodyPropertyMax);
+            copy.HairTags = source.HairTags;
+            copy.BeardTags = source.BeardTags;
+            copy.TattooTags = source.TattooTags;
+            return copy;
+        }
+#endif
+
         // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ //
         //                       Tag Setters                      //
         // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ //
@@ -410,7 +433,10 @@ namespace Retinues.Domain.Characters.Helpers
             if (wc == null)
                 return;
 
-            var clonedRange = MBBodyProperty.CreateFrom(wc.Base.BodyPropertyRange);
+            var clonedRange = CopyBodyRange(wc.Base.BodyPropertyRange);
+            if (clonedRange == null)
+                return;
+
             clonedRange.HairTags = value ?? string.Empty;
             Reflection.SetPropertyValue(wc.Base, "BodyPropertyRange", clonedRange);
 #endif
@@ -425,7 +451,10 @@ namespace Retinues.Domain.Characters.Helpers
             if (wc == null)
                 return;
 
-            var clonedRange = MBBodyProperty.CreateFrom(wc.Base.BodyPropertyRange);
+            var clonedRange = CopyBodyRange(wc.Base.BodyPropertyRange);
+            if (clonedRange == null)
+                return;
+
             clonedRange.BeardTags = value ?? string.Empty;
             Reflection.SetPropertyValue(wc.Base, "BodyPropertyRange", clonedRange);
 #endif
@@ -440,7 +469,10 @@ namespace Retinues.Domain.Characters.Helpers
             if (wc == null)
                 return;
 
-            var clonedRange = MBBodyProperty.CreateFrom(wc.Base.BodyPropertyRange);
+            var clonedRange = CopyBodyRange(wc.Base.BodyPropertyRange);
+            if (clonedRange == null)
+                return;
+
             clonedRange.TattooTags = value ?? string.Empty;
             Reflection.SetPropertyValue(wc.Base, "BodyPropertyRange", clonedRange);
 #endif
