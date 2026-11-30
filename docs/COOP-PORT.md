@@ -143,6 +143,9 @@ yet.**
    players' games, so a troop cloned there (Add upgrade) had no skill table, and the server's snapshot could not set
    its skills. `WCharacter.EnsureSkillTable` fills it in, as 1.x did; in game the new troop's skills now match the
    server's. Coop 0.1.8 blocks only `MBBodyProperty`'s StringId setter, not its constructor.
+   Equipment rosters too: Coop also syncs a troop's `_equipmentRoster` field and creates the server's new rosters on
+   players' games without their list. `WCharacter.EquipmentRoster` follows a swapped roster and moves the troop's
+   equipment onto it, and `CoopRosterPatch` gives a list-less roster an empty list before the game reads it.
 2. **Local side effects the snapshot doesn't undo:** gold and influence (Coop syncs them from the server, so they
    correct once the server's value changes), `WItem` stocks and unlocks, the shared skill pool. These only drift
    when the server refuses an edit the player's game allowed.
