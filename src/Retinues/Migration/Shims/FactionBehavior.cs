@@ -20,6 +20,10 @@ namespace Retinues.Migration.Shims
         internal List<FactionSaveData> CultureTroops;
         internal List<FactionSaveData> MinorClanTroops;
 
+        // Bannerlord Coop fork of v1: troops per clan and kingdom (FactionSaveData.FactionId).
+        internal List<FactionSaveData> ClanTroopsByFaction;
+        internal List<FactionSaveData> KingdomTroopsByFaction;
+
         public override void RegisterEvents() { /* read-only shim */
         }
 
@@ -34,6 +38,8 @@ namespace Retinues.Migration.Shims
             dataStore.SyncData("Retinues_KingdomTroops", ref KingdomTroops);
             dataStore.SyncData("Retinues_CultureTroops", ref CultureTroops);
             dataStore.SyncData("Retinues_MinorClanTroops", ref MinorClanTroops);
+            dataStore.SyncData("Retinues_ClanTroopsByFaction", ref ClanTroopsByFaction);
+            dataStore.SyncData("Retinues_KingdomTroopsByFaction", ref KingdomTroopsByFaction);
         }
     }
 }

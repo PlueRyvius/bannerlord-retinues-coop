@@ -6,6 +6,7 @@ using Retinues.Behaviors.Doctrines.Definitions;
 using Retinues.Domain.Characters.Wrappers;
 using Retinues.Domain.Equipments.Models;
 using Retinues.Domain.Equipments.Wrappers;
+using Retinues.Domain.Factions.Base;
 using Retinues.Domain.Factions.Wrappers;
 using Retinues.Migration.Legacy;
 using Retinues.Migration.Shims;
@@ -122,6 +123,8 @@ namespace Retinues.Migration
         private bool HasLegacyData() =>
             _faction.ClanTroops != null
             || _faction.KingdomTroops != null
+            || (_faction.ClanTroopsByFaction?.Count > 0)
+            || (_faction.KingdomTroopsByFaction?.Count > 0)
             || (_faction.CultureTroops?.Count > 0)
             || (_stocks.StocksByItemId?.Count > 0)
             || (_unlocks.UnlockedItemIds?.Count > 0)
@@ -479,80 +482,60 @@ namespace Retinues.Migration
         private void MigrateFactionRoots()
         {
             if (_faction.ClanTroops != null && Clan.PlayerClan != null)
-            {
-                var wClan = WClan.Get(Clan.PlayerClan.StringId);
-                if (wClan != null)
-                {
-                    ApplyRoot(wClan.SetRootBasic, _faction.ClanTroops.RootBasic);
-                    ApplyRoot(wClan.SetRootElite, _faction.ClanTroops.RootElite);
-
-                    var clanRetinues = new List<WCharacter>();
-                    var re = ResolveCharacter(_faction.ClanTroops.RetinueElite);
-                    var rb = ResolveCharacter(_faction.ClanTroops.RetinueBasic);
-                    if (re != null)
-                        clanRetinues.Add(re);
-                    if (rb != null)
-                        clanRetinues.Add(rb);
-                    if (clanRetinues.Count > 0)
-                        wClan.SetRetinues(clanRetinues);
-
-                    ApplyRoot(wClan.SetMeleeMilitiaTroop, _faction.ClanTroops.MilitiaMelee);
-                    ApplyRoot(
-                        wClan.SetMeleeEliteMilitiaTroop,
-                        _faction.ClanTroops.MilitiaMeleeElite
-                    );
-                    ApplyRoot(wClan.SetRangedMilitiaTroop, _faction.ClanTroops.MilitiaRanged);
-                    ApplyRoot(
-                        wClan.SetRangedEliteMilitiaTroop,
-                        _faction.ClanTroops.MilitiaRangedElite
-                    );
-                    ApplyRoot(wClan.SetCaravanGuard, _faction.ClanTroops.CaravanGuard);
-                    ApplyRoot(wClan.SetVeteranCaravanGuard, _faction.ClanTroops.VeteranCaravanGuard);
-                    ApplyRoot(wClan.SetCaravanMaster, _faction.ClanTroops.CaravanMaster);
-                    ApplyRoot(wClan.SetVillager, _faction.ClanTroops.Villager);
-
-                    Log.Info($"[Migration] Clan roots wired for '{Clan.PlayerClan.Name}'.");
-                }
-            }
+                WireFactionRoots(WClan.Get(Clan.PlayerClan.StringId), _faction.ClanTroops, "Clan");
 
             if (_faction.KingdomTroops != null && Clan.PlayerClan?.Kingdom != null)
-            {
-                var wKingdom = WKingdom.Get(Clan.PlayerClan.Kingdom.StringId);
-                if (wKingdom != null)
-                {
-                    ApplyRoot(wKingdom.SetRootBasic, _faction.KingdomTroops.RootBasic);
-                    ApplyRoot(wKingdom.SetRootElite, _faction.KingdomTroops.RootElite);
+                WireFactionRoots(
+                    WKingdom.Get(Clan.PlayerClan.Kingdom.StringId),
+                    _faction.KingdomTroops,
+                    "Kingdom"
+                );
 
-                    var kgRetinues = new List<WCharacter>();
-                    var re = ResolveCharacter(_faction.KingdomTroops.RetinueElite);
-                    var rb = ResolveCharacter(_faction.KingdomTroops.RetinueBasic);
-                    if (re != null)
-                        kgRetinues.Add(re);
-                    if (rb != null)
-                        kgRetinues.Add(rb);
-                    if (kgRetinues.Count > 0)
-                        wKingdom.SetRetinues(kgRetinues);
+            // Saves from the Bannerlord Coop fork of v1 keep troops per clan and kingdom, each
+            // entry naming its faction. They win over the single slots above.
+            foreach (var data in _faction.ClanTroopsByFaction ?? [])
+                if (!string.IsNullOrEmpty(data?.FactionId))
+                    WireFactionRoots(WClan.Get(data.FactionId), data, "Clan");
 
-                    ApplyRoot(wKingdom.SetMeleeMilitiaTroop, _faction.KingdomTroops.MilitiaMelee);
-                    ApplyRoot(
-                        wKingdom.SetMeleeEliteMilitiaTroop,
-                        _faction.KingdomTroops.MilitiaMeleeElite
-                    );
-                    ApplyRoot(wKingdom.SetRangedMilitiaTroop, _faction.KingdomTroops.MilitiaRanged);
-                    ApplyRoot(
-                        wKingdom.SetRangedEliteMilitiaTroop,
-                        _faction.KingdomTroops.MilitiaRangedElite
-                    );
-                    ApplyRoot(wKingdom.SetCaravanGuard, _faction.KingdomTroops.CaravanGuard);
-                    ApplyRoot(wKingdom.SetVeteranCaravanGuard, _faction.KingdomTroops.VeteranCaravanGuard);
-                    ApplyRoot(wKingdom.SetCaravanMaster, _faction.KingdomTroops.CaravanMaster);
-                    ApplyRoot(wKingdom.SetVillager, _faction.KingdomTroops.Villager);
+            foreach (var data in _faction.KingdomTroopsByFaction ?? [])
+                if (!string.IsNullOrEmpty(data?.FactionId))
+                    WireFactionRoots(WKingdom.Get(data.FactionId), data, "Kingdom");
+        }
 
-                    Log.Info(
-                        $"[Migration] Kingdom roots wired for '{Clan.PlayerClan.Kingdom.Name}'."
-                    );
-                }
-            }
+        private static void WireFactionRoots<TWrapper, TFaction>(
+            BaseMapFaction<TWrapper, TFaction> faction,
+            FactionSaveData data,
+            string label
+        )
+            where TWrapper : BaseMapFaction<TWrapper, TFaction>
+            where TFaction : MBObjectBase, IFaction
+        {
+            if (faction == null || data == null)
+                return;
+
+            ApplyRoot(faction.SetRootBasic, data.RootBasic);
+            ApplyRoot(faction.SetRootElite, data.RootElite);
+
+            var retinues = new List<WCharacter>();
+            var re = ResolveCharacter(data.RetinueElite);
+            var rb = ResolveCharacter(data.RetinueBasic);
+            if (re != null)
+                retinues.Add(re);
+            if (rb != null)
+                retinues.Add(rb);
+            if (retinues.Count > 0)
+                faction.SetRetinues(retinues);
+
+            ApplyRoot(faction.SetMeleeMilitiaTroop, data.MilitiaMelee);
+            ApplyRoot(faction.SetMeleeEliteMilitiaTroop, data.MilitiaMeleeElite);
+            ApplyRoot(faction.SetRangedMilitiaTroop, data.MilitiaRanged);
+            ApplyRoot(faction.SetRangedEliteMilitiaTroop, data.MilitiaRangedElite);
+            ApplyRoot(faction.SetCaravanGuard, data.CaravanGuard);
+            ApplyRoot(faction.SetVeteranCaravanGuard, data.VeteranCaravanGuard);
+            ApplyRoot(faction.SetCaravanMaster, data.CaravanMaster);
+            ApplyRoot(faction.SetVillager, data.Villager);
+
+            Log.Info($"[Migration] {label} roots wired for '{faction.Name}'.");
         }
 
         private static void ApplyRoot(Action<WCharacter> setter, TroopSaveData troop)
@@ -598,6 +581,13 @@ namespace Retinues.Migration
             if (_faction.KingdomTroops != null)
                 foreach (var t in FlattenFaction(_faction.KingdomTroops))
                     yield return t;
+
+            foreach (var list in new[] { _faction.ClanTroopsByFaction, _faction.KingdomTroopsByFaction })
+                if (list != null)
+                    foreach (var f in list)
+                        if (f != null)
+                            foreach (var t in FlattenFaction(f))
+                                yield return t;
 
             if (_faction.CultureTroops != null)
                 foreach (var f in _faction.CultureTroops)

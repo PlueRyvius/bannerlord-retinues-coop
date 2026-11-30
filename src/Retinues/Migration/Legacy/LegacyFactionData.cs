@@ -170,5 +170,10 @@ namespace Retinues.Migration.Legacy
         // Stable saves also persist edited trees outside the canonical faction rosters.
         [SaveableField(17)]
         public List<TroopSaveData> Extras;
+
+        // Bannerlord Coop fork of v1 only: the clan or kingdom this entry belongs to, in its
+        // per-faction lists (Retinues_ClanTroopsByFaction / Retinues_KingdomTroopsByFaction).
+        [SaveableField(100)]
+        public string FactionId;
     }
 }
