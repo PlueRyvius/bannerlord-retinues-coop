@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using Retinues.Behaviors.Experience;
 using Retinues.Behaviors.Retinues;
 using Retinues.Domain.Factions.Wrappers;
 using Retinues.Framework.Runtime;
@@ -22,6 +23,7 @@ namespace Retinues.Compatibility.Coop
 
         private const string ProgressKind = "retinueProgress";
         private const string UnlockedKind = "retinueUnlocked";
+        private const string SkillPointsKind = "skillPoints";
 
         // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ //
         //                         Server                         //
@@ -39,6 +41,10 @@ namespace Retinues.Compatibility.Coop
         /// <summary>Server: a retinue the player's clan unlocked, for the new retinue pop-up.</summary>
         public static void RetinueUnlocked(Hero hero, string retinueId, string retinueName) =>
             Send(hero, UnlockedKind, retinueId, retinueName);
+
+        /// <summary>Server: skill points a troop (or, with no troop, the clan's pool) earned.</summary>
+        public static void SkillPoints(Hero hero, string troopName, int points) =>
+            Send(hero, SkillPointsKind, troopName ?? "", Int(points));
 
         private static void Send(Hero hero, string kind, params string[] fields)
         {
@@ -81,6 +87,9 @@ namespace Retinues.Compatibility.Coop
                     break;
                 case UnlockedKind when f.Length >= 4:
                     RetinuesBehavior.ShowUnlockedPopup(f[2], f[3]);
+                    break;
+                case SkillPointsKind when f.Length >= 4:
+                    SkillPointExperienceGain.ShowPoints(f[2], ParseInt(f[3]));
                     break;
                 default:
                     Log.Debug($"Co-op: ignored notice '{f[1]}'.");

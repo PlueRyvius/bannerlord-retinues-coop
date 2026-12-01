@@ -1,17 +1,20 @@
 using System;
 using System.Globalization;
+using System.Linq;
 using Retinues.Behaviors.Experience;
+using Retinues.Domain;
 using Retinues.Framework.Runtime;
 using TaleWorlds.CampaignSystem;
 
 namespace Retinues.Compatibility.Coop
 {
     /// <summary>
-    /// The shared skill points pool in co-op. It is the campaign's, as in single player, so the
-    /// server holds it: troops earn into it there, and the server spends from it when it runs a
-    /// player's edit. The server sends its value to players' games when they join and within a
-    /// few seconds of a change, under the snapshot key <see cref="Key"/>, and a player's game
-    /// takes it as it is, so the editor there shows and checks the server's pool.
+    /// The shared skill points pools in co-op: one per player clan. The server holds them: a
+    /// player's troops earn into their clan's pool there, and the server spends from it when it
+    /// runs that player's edit. The server sends every player clan's pool to players' games when
+    /// they join and within a second of a change, under the snapshot key <see cref="Key"/>, one
+    /// "clanId=points" line each, and a player's game takes them as they are, so the editor there
+    /// shows and checks its own clan's pool as the server has it.
     /// </summary>
     [SafeClass]
     public static class CoopPool
@@ -59,18 +62,36 @@ namespace Retinues.Compatibility.Coop
             if (!CoopState.IsClient)
                 return;
 
-            if (
-                int.TryParse(
-                    payload,
-                    NumberStyles.Integer,
-                    CultureInfo.InvariantCulture,
-                    out var points
+            foreach (var line in (payload ?? "").Split('\n'))
+            {
+                var at = line.IndexOf('=');
+                if (at <= 0)
+                    continue;
+                if (
+                    int.TryParse(
+                        line.Substring(at + 1),
+                        NumberStyles.Integer,
+                        CultureInfo.InvariantCulture,
+                        out var points
+                    )
                 )
-            )
-                SharedSkillPoolBehavior.SharedSkillPoints = points;
+                    SharedSkillPoolBehavior.SetPoints(line.Substring(0, at), points);
+            }
         }
 
         private static string Capture() =>
-            SharedSkillPoolBehavior.SharedSkillPoints.ToString(CultureInfo.InvariantCulture);
+            string.Join(
+                "\n",
+                TroopOwners
+                    .Clans.Select(c => c.StringId)
+                    .OrderBy(id => id, StringComparer.Ordinal)
+                    .Select(id =>
+                        id
+                        + "="
+                        + SharedSkillPoolBehavior
+                            .GetPoints(id)
+                            .ToString(CultureInfo.InvariantCulture)
+                    )
+            );
     }
 }
