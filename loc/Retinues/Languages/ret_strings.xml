@@ -344,6 +344,42 @@
       id="ret_close_equipment_button_text"
       text="Back" />
     <string
+      id="ret_coop_action_off"
+      text="This is off in co-op; the server&apos;s settings apply." />
+    <string
+      id="ret_coop_action_unknown"
+      text="The server&apos;s Retinues has no &apos;{NAME}&apos; action." />
+    <string
+      id="ret_coop_edit_incomplete"
+      text="The edit arrived incomplete." />
+    <string
+      id="ret_coop_edit_not_made"
+      text="The server did not make that edit." />
+    <string
+      id="ret_coop_edit_unreadable"
+      text="The server could not read that edit." />
+    <string
+      id="ret_coop_faction_missing"
+      text="That clan or kingdom was not found on the server." />
+    <string
+      id="ret_coop_not_on_server"
+      text="That is not done on the server." />
+    <string
+      id="ret_coop_not_ready"
+      text="The server has not accepted Retinues on this game yet; troop edits are off." />
+    <string
+      id="ret_coop_own_troops_only"
+      text="In co-op you can edit only your clan&apos;s troops, and your kingdom&apos;s as its ruler." />
+    <string
+      id="ret_coop_refused"
+      text="The server&apos;s Retinues does not match this game&apos;s; troop edits are off. Install the same Retinues as the server." />
+    <string
+      id="ret_coop_server_settings"
+      text="Retinues in co-op: the server&apos;s settings apply, and the universal editor is off." />
+    <string
+      id="ret_coop_troop_not_yours"
+      text="That troop is not one of yours on the server." />
+    <string
       id="ret_crafted_items_hide_tooltip"
       text="Hide crafted" />
     <string

@@ -238,6 +238,16 @@ namespace Retinues.Compatibility.Coop
         //                         Helpers                        //
         // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ //
 
+        /// <summary>
+        /// Player's game: the server refused this game's Retinues (here, not in Retinues.Coop.dll,
+        /// so the string extractor finds it).
+        /// </summary>
+        public static string RefusedText =>
+            L.S(
+                "coop_refused",
+                "The server's Retinues does not match this game's; troop edits are off. Install the same Retinues as the server."
+            );
+
         /// <summary>A line in the game's message log (players' games; the server has no screen).</summary>
         public static void Notify(string text)
         {

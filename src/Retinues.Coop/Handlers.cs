@@ -141,12 +141,7 @@ namespace Retinues.Coop.Handlers
                 );
                 if (!refused)
                     GameThread.RunSafe(() =>
-                        CoopBridge.Notify(
-                            L.S(
-                                "coop_refused",
-                                "The server's Retinues does not match this game's; troop edits are off. Install the same Retinues as the server."
-                            )
-                        )
+                        CoopBridge.Notify(CoopBridge.RefusedText)
                     );
                 refused = true;
                 return;
