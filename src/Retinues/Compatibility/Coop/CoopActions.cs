@@ -135,15 +135,9 @@ namespace Retinues.Compatibility.Coop
 
                 context.Add(encoded);
                 var name = action.Name;
-                var faction = state.Faction;
-                var before = CoopSnapshots.LocalState(faction);
-
-                // Runs once every pop-up of the edit is answered here, so the edit is complete.
                 scope = Inquiries.Record(answers =>
-                {
-                    CoopSnapshots.ForgetLocalChanges(faction, before);
-                    CoopBridge.SendAction?.Invoke(name, [.. context, .. answers]);
-                });
+                    CoopBridge.SendAction?.Invoke(name, [.. context, .. answers])
+                );
                 return true;
             }
         }

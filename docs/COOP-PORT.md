@@ -184,10 +184,11 @@ yet.**
    Extrapolated, not measured: with 8 players of 38 troops each, the 5 s check would cost one server frame about
    130 ms, and every edit by anyone would stall every player's game for about 0.75 s.
    Fixes: the server's check now looks at one faction per tick (at most one capture, about 17 ms, in a frame).
-   A player's game applies only troops whose XML changed since it last applied them, and redraws the editor
-   only when something changed. After an edit it ran ahead of the server, it re-applies the troops that edit
-   changed, so the server's version wins whether or not the server made the edit. A one-troop edit should then
-   cost a player's game about 20 ms plus parsing, an estimate the harness checks.
+   A player's game applies only troops whose XML differs from the troop as it is there, and redraws the editor
+   only when something changed. Comparing with the troop as it is (not with what was last applied) means anything
+   the player's game changed by itself, such as an edit the server refused or the encyclopedia visibility an
+   option change sets, is undone by the server's next snapshot of that faction. A one-troop edit should then cost a
+   player's game about 20 ms plus parsing, an estimate the harness checks.
    Still open: the payload still holds the whole faction, so an edit sends about 190 KB to each player. Sending
    only changed troops needs a protocol change.
 
