@@ -47,6 +47,24 @@ namespace Retinues.Behaviors.Missions
             KillingBlow blow
         )
         {
+            /// <summary>
+            /// A kill the co-op server learned of from a battle fought on a player's game: no
+            /// live blow, only whether it was a missile and the weapon's class.
+            /// </summary>
+            public Kill(
+                MAgent.Snapshot victim,
+                MAgent.Snapshot killer,
+                AgentState state,
+                bool isMissile,
+                int weaponClass
+            )
+                : this(victim, killer, state, default(KillingBlow))
+            {
+                IsMissile = isMissile;
+                IsHeadShot = false;
+                WeaponClass = weaponClass;
+            }
+
             /* ━━━━━━━━ Agents ━━━━━━━━ */
 
             public readonly MAgent.Snapshot Victim = victim;

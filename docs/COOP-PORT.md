@@ -131,9 +131,20 @@ import/export.
   player's game (`CoopNotices` kind `featCompleted`). Effects that act on a party or settlement (caravan, militia and
   villager troops, militia, the Bound by Honor morale bonus) use the owning player clan's doctrines
   (`Doctrine.IsAcquiredBy`). Protocol 12.
-  Open, for Andy: battle, recruit, upgrade and tournament feats happen on the player's game (missions and screens
-  there), and quest and hideout feats name no player, so the server cannot credit them. Mission-time effects
-  (Immortals survival) are likewise on the player's game.
+  Feats on the server (2026-12-01, Andy's call; `Compatibility/Coop/CoopFeats`). Coop 0.1.8 fights a battle on
+  one player's game but keeps the map event on the server: the battle host reports every casualty and every hit
+  (attacker, victim, weapon, fatal), and the server finishes the battle with real casualties. So the server takes
+  each player's start-of-battle snapshot, records fatal hits (`SkillLevelingManager.OnCombatHit`), and at the end
+  gives each player's battle feats the kills list a mission would have: killed or knocked out from the parties'
+  died rosters, sides and parties from the map event. The killer's gear is the troop's first battle set (the host
+  sends no gear). Recruits (Coop hires on the server: `CoopRecruits` diffs the roster), upgrades
+  (`SkillLevelingManager.OnUpgradeTroops`), tournaments and hideouts go to the player concerned. Auto-resolved
+  battles don't count, as in single player. Immortals runs on the server at the battle's end, on the player's
+  roster. Every game keeps every player clan's doctrines, and Indomitable and Captains, which act inside the
+  battle on the host's game, use the troop's own clan's (`Doctrine.IsAcquiredFor`). Off in co-op: Brawler (the
+  arena is fought only on the player's game) and the five quest feats (Coop 0.1.8 turns quests off).
+  Single player is unchanged: all of this runs only on the co-op server or with several players, and single player
+  keeps the upstream feat paths (missions and the game's own player events).
 - **Strings and README. Done (2026-11-30).** Every co-op message a player sees goes through `L.S`, and
   `loc/strings.py` adds them to `strings.json` (other languages fall back to English). A server's refusal and
   results are in the server's language. The README has a short Coop section.

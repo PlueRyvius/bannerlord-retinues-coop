@@ -185,6 +185,26 @@ namespace Retinues.Behaviors.Doctrines.Definitions
                 return IsAcquired;
         }
 
+        /// <summary>
+        /// Whether the player clan owning a custom troop acquired this doctrine: for effects in a
+        /// battle, where one player's game fights for several players' troops. With one player
+        /// (single player) this is <see cref="IsAcquired"/>.
+        /// </summary>
+        public bool IsAcquiredFor(Domain.Characters.Wrappers.WCharacter troop)
+        {
+            if (!Domain.TroopOwners.IsMultiplayer)
+                return IsAcquired;
+
+            foreach (var faction in troop?.Factions ?? [])
+            {
+                if (faction is Domain.Factions.Wrappers.WClan clan)
+                    return IsAcquiredBy(clan.Base);
+                if (faction is Domain.Factions.Wrappers.WKingdom kingdom)
+                    return IsAcquiredBy(kingdom.Base?.RulingClan);
+            }
+            return false;
+        }
+
         public bool IsUnlocked => GetState() == State.Unlocked || Progress >= ProgressTarget; // Check both state and progress.
         public bool IsInProgress => GetState() == State.InProgress;
         public bool IsLocked => GetState() == State.Locked;

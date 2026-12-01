@@ -20,7 +20,11 @@ namespace Retinues.Behaviors.Doctrines.Feats.Equipments
             WItem prize
         )
         {
-            if (!winner.IsPlayer)
+            if (
+                Domain.TroopOwners.IsMultiplayer
+                    ? winner?.Base != Domain.Player.Hero?.Base?.CharacterObject
+                    : !winner.IsPlayer
+            )
                 return; // Not the player.
 
             if (settlement.Culture != Player.Culture)

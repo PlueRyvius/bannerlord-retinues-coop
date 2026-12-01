@@ -30,7 +30,11 @@ namespace Retinues.Behaviors.Agents.Patches
         {
             try
             {
-                if (DoctrineCatalog.Captains?.IsAcquired != true)
+                // With several players the troop's own clan's doctrine decides (below).
+                if (
+                    !Domain.TroopOwners.IsMultiplayer
+                    && DoctrineCatalog.Captains?.IsAcquired != true
+                )
                     return; // Feature disabled.
 
                 var mission = Mission.Current;
@@ -50,6 +54,12 @@ namespace Retinues.Behaviors.Agents.Patches
                 var baseWc = wc.NonVariantBase();
                 if (baseWc == null || baseWc.Base == null || baseWc.IsHero)
                     return;
+
+                if (
+                    Domain.TroopOwners.IsMultiplayer
+                    && DoctrineCatalog.Captains?.IsAcquiredFor(baseWc) != true
+                )
+                    return; // That troop's clan doesn't have Captains.
 
                 // No auto-creation: only swap if a captain variant already exists AND is enabled.
                 var captain = baseWc.Captain;

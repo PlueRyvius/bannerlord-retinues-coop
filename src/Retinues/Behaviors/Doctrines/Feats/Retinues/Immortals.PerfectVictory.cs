@@ -26,7 +26,11 @@ namespace Retinues.Behaviors.Doctrines.Feats.Retinues
                 return; // Not enough enemies.
 
             foreach (var party in start.PlayerSide.Parties)
-                if (!party.IsMainParty)
+                if (
+                    Domain.TroopOwners.IsMultiplayer
+                        ? party?.Base != Domain.Player.Party?.Base
+                        : !party.IsMainParty
+                )
                     return; // Not winning by yourself.
 
             if (kills.Count(k => k.Victim.IsPlayerTroop && k.State == AgentState.Killed) > 0)

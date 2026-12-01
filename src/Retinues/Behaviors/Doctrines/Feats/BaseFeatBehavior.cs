@@ -1,6 +1,8 @@
+using System;
 using System.Collections.Generic;
 using Retinues.Behaviors.Doctrines.Definitions;
 using Retinues.Behaviors.Missions;
+using Retinues.Domain.Characters.Wrappers;
 using Retinues.Domain.Equipments.Models;
 using Retinues.Domain.Events.Models;
 using Retinues.Domain.Parties.Wrappers;
@@ -8,6 +10,8 @@ using Retinues.Framework.Behaviors;
 using Retinues.Framework.Runtime;
 using Retinues.Utilities;
 using TaleWorlds.CampaignSystem.MapEvents;
+using TaleWorlds.CampaignSystem.Settlements;
+using TaleWorlds.Core;
 
 namespace Retinues.Behaviors.Doctrines.Feats
 {
@@ -39,6 +43,10 @@ namespace Retinues.Behaviors.Doctrines.Feats
 
         protected override void OnMapEventStarted(MMapEvent mapEvent)
         {
+            // Co-op server: battles are fought on players' games; CoopFeats drives these.
+            if (Compatibility.Coop.CoopState.IsServer)
+                return;
+
             if (mapEvent == null)
                 return;
 
@@ -50,6 +58,9 @@ namespace Retinues.Behaviors.Doctrines.Feats
 
         protected override void OnPartyAddedToMapEvent(WParty party)
         {
+            if (Compatibility.Coop.CoopState.IsServer)
+                return;
+
             var mapEvent = party?.Base.MapEvent;
             if (mapEvent?.State != MapEventState.Wait || !mapEvent.IsPlayerMapEvent)
                 return;
@@ -71,6 +82,9 @@ namespace Retinues.Behaviors.Doctrines.Feats
 
         protected override void OnMapEventEnded(MMapEvent mapEvent)
         {
+            if (Compatibility.Coop.CoopState.IsServer)
+                return;
+
             if (mapEvent?.IsPlayerInvolved != true)
                 return;
 
@@ -89,6 +103,55 @@ namespace Retinues.Behaviors.Doctrines.Feats
 
             var kills = CombatBehavior.GetKills() ?? [];
             OnBattleOver(kills, start, mapEvent);
+        }
+
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ //
+        //                     Co-op (server)                     //
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ //
+
+        // With several players the server sees these events through Coop rather than through the
+        // game's own player events and missions. CoopFeats calls them as the player concerned
+        // (Player.ActAs), so IsActive and every "player" check inside are that player's.
+
+        internal void CoopBattleStart(MMapEvent battle) => CoopRun(() => OnBattleStart(battle));
+
+        internal void CoopBattleOver(
+            IReadOnlyList<CombatBehavior.Kill> kills,
+            MMapEvent.Snapshot start,
+            MMapEvent end
+        ) => CoopRun(() => OnBattleOver(kills, start, end));
+
+        internal void CoopRecruited(WCharacter troop, int amount) =>
+            CoopRun(() => OnPlayerRecruitedTroops(troop, amount));
+
+        internal void CoopUpgraded(WCharacter source, WCharacter target, int number) =>
+            CoopRun(() => OnPlayerUpgradedTroops(source, target, number));
+
+        internal void CoopTournament(
+            WCharacter winner,
+            List<WCharacter> participants,
+            Domain.Settlements.Wrappers.WSettlement settlement,
+            Domain.Equipments.Wrappers.WItem prize
+        ) => CoopRun(() => OnTournamentFinished(winner, participants, settlement, prize));
+
+        internal void CoopHideout(
+            BattleSideEnum winnerSide,
+            MMapEvent battle,
+            HideoutEventComponent component
+        ) => CoopRun(() => OnHideoutBattleCompleted(winnerSide, battle, component));
+
+        private void CoopRun(Action action)
+        {
+            if (!IsEnabled || !IsActive)
+                return;
+            try
+            {
+                action();
+            }
+            catch (Exception e)
+            {
+                Log.Exception(e, $"Co-op: feat '{FeatId}' failed.");
+            }
         }
 
         // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ //

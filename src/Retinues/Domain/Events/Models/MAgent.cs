@@ -43,25 +43,25 @@ namespace Retinues.Domain.Events.Models
         {
             /* ━━━━━━━ Character ━━━━━━ */
 
-            public string CharacterId { get; } = @base.Character.StringId;
+            public string CharacterId { get; internal set; } = @base?.Character.StringId;
             public WCharacter Character => WCharacter.Get(CharacterId);
 
             /* ━━━━━━━━━ Party ━━━━━━━━ */
 
-            public string PartyId { get; } = @base.Party?.StringId;
+            public string PartyId { get; internal set; } = @base?.Party?.StringId;
             public WParty Party => WParty.Get(PartyId);
 
             /* ━━━━━━━ Equipment ━━━━━━ */
 
-            public string EquipmentCode { get; } = @base.EquipmentCode;
+            public string EquipmentCode { get; internal set; } = @base?.EquipmentCode;
             public MEquipment Equipment => MEquipment.FromCode(Character, EquipmentCode);
 
             /* ━━━━━━━━━ Flags ━━━━━━━━ */
 
-            public bool IsPlayer { get; } = @base.IsPlayer;
-            public bool IsPlayerTroop { get; } = @base.IsPlayerTroop;
-            public bool IsAllyTroop { get; } = @base.IsAllyTroop;
-            public bool IsEnemyTroop { get; } = @base.IsEnemyTroop;
+            public bool IsPlayer { get; internal set; } = @base?.IsPlayer ?? false;
+            public bool IsPlayerTroop { get; internal set; } = @base?.IsPlayerTroop ?? false;
+            public bool IsAllyTroop { get; internal set; } = @base?.IsAllyTroop ?? false;
+            public bool IsEnemyTroop { get; internal set; } = @base?.IsEnemyTroop ?? false;
         }
 
         // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ //

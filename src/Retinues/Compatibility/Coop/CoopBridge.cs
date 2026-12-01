@@ -55,6 +55,7 @@ namespace Retinues.Compatibility.Coop
             CoopSnapshots.Reset();
             CoopItems.Reset();
             CoopPool.Reset();
+            CoopFeats.Reset();
             CoopDoctrines.Reset();
             try
             {

@@ -49,9 +49,29 @@ namespace Retinues.Domain.Events.Models
         //                         Result                         //
         // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ //
 
-        public bool IsPlayerInvolved => Base.IsPlayerMapEvent;
+        public bool IsPlayerInvolved =>
+            TroopOwners.IsMultiplayer
+                ? ActingPlayerSide != BattleSideEnum.None
+                : Base.IsPlayerMapEvent;
 
-        public BattleSideEnum PlayerSideEnum => Base.PlayerSide;
+        public BattleSideEnum PlayerSideEnum =>
+            TroopOwners.IsMultiplayer ? ActingPlayerSide : Base.PlayerSide;
+
+        /// <summary>
+        /// With several players (co-op, on the server): the side of the acting player's party
+        /// (<see cref="Player.ActAs"/>), or None when that party is not in this battle. With one
+        /// player the game's own player side is used, as always.
+        /// </summary>
+        private BattleSideEnum ActingPlayerSide
+        {
+            get
+            {
+                var party = Player.Party?.Base?.Party;
+                if (party == null || Base == null || party.MapEvent != Base)
+                    return BattleSideEnum.None;
+                return party.Side;
+            }
+        }
 
         public bool HasWinner => Base.HasWinner;
 
@@ -145,7 +165,9 @@ namespace Retinues.Domain.Events.Models
                 return;
             }
 
-            ComputeRewards(PartyBase.MainParty);
+            ComputeRewards(
+                TroopOwners.IsMultiplayer ? Player.Party?.Base?.Party : PartyBase.MainParty
+            );
         }
 
         /// <summary>Reads a party's battle rewards using the API available in the running game.</summary>
