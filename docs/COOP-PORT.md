@@ -109,8 +109,11 @@ import/export.
   player's game sends it to the server (op `coop.unlockProgress`); `CoopDiscardPatch` reads discards before Coop's
   inventory Done, as in 1.x. In game, an item the campaign unlocks and an item discarded ten times are unlocked on
   both sides. Protocol 7.
-- **Skill points:** `WCharacter.SkillPoints` travels in the snapshot. The shared pool
-  (`SharedSkillPoolBehavior.SharedSkillPoints`) is global: send it, or make it per player.
+- **Skill points. Done (2026-11-30).** `WCharacter.SkillPoints` travels in the troop snapshot. The shared pool
+  stays the campaign's, as in single player: troops earn into it on the server, and the server spends from it when
+  it runs a player's edit. `Compatibility/Coop/CoopPool` sends it to players' games (snapshot key `retinues:pool`,
+  at join and within a second of a change), so their editors show and check the server's pool. Protocol 8. A pool
+  per player would be Andy's call.
 - **Settings. Done (2026-11-30):** see gap 4 below.
 - **Off in co-op v1, with a message:** doctrines (global in 2.0), presets, purge, library import and export.
 - **Strings** for the co-op messages in `loc/`, a short README section, and in-game tests.

@@ -18,9 +18,9 @@ namespace Retinues.Compatibility.Coop
     {
         /// <summary>
         /// Goes up whenever a message or payload changes shape; both sides must agree. 1.x forks used 1 to 5; 2.0
-        /// payloads (editor actions by name, wrapper XML snapshots) start at 6. 7: item unlocks and stocks.
+        /// payloads (editor actions by name, wrapper XML snapshots) start at 6. 7: item unlocks and stocks. 8: the shared skill pool.
         /// </summary>
-        public const int ProtocolVersion = 7;
+        public const int ProtocolVersion = 8;
 
         // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ //
         //                     Adapter-filled                     //
@@ -49,6 +49,7 @@ namespace Retinues.Compatibility.Coop
             _settingsChecked = DateTime.MinValue;
             CoopSnapshots.Reset();
             CoopItems.Reset();
+            CoopPool.Reset();
             try
             {
                 Ended?.Invoke();
@@ -200,10 +201,11 @@ namespace Retinues.Compatibility.Coop
 
             var all = CoopSnapshots.ForJoin();
             all.Add((CoopItems.Key, CoopItems.ForJoin()));
+            all.Add((CoopPool.Key, CoopPool.ForJoin()));
             return all;
         }
 
-        /// <summary>Client: the server sent a faction's troops, the items' unlocks and stocks, or the settings.</summary>
+        /// <summary>Client: the server sent a faction's troops, the items' unlocks and stocks, the shared skill pool, or the settings.</summary>
         public static void ApplySnapshot(string factionId, string payload)
         {
             if (factionId == SettingsKey)
@@ -215,6 +217,8 @@ namespace Retinues.Compatibility.Coop
 
             if (factionId == CoopItems.Key)
                 CoopItems.Apply(payload);
+            else if (factionId == CoopPool.Key)
+                CoopPool.Apply(payload);
             else
                 CoopSnapshots.Apply(factionId, payload);
         }
@@ -224,6 +228,7 @@ namespace Retinues.Compatibility.Coop
         {
             CoopSnapshots.Tick();
             CoopItems.Tick();
+            CoopPool.Tick();
             SettingsTick();
         }
 
