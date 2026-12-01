@@ -166,6 +166,9 @@ namespace Retinues.Domain.Characters.Wrappers
 
             ids.Add(target.StringId);
             UpgradeTargetsAttribute.Set(ids);
+
+            // The target's mount requirement depends on its sources, and this is a new one.
+            target.UpdateItemRequirements(updateTargets: false);
             return true;
         }
 
@@ -192,7 +195,12 @@ namespace Retinues.Domain.Characters.Wrappers
             }
 
             if (removed)
+            {
                 UpgradeTargetsAttribute.Set(ids);
+
+                // The target lost a source, which can change its mount requirement.
+                target.UpdateItemRequirements(updateTargets: false);
+            }
 
             return removed;
         }
