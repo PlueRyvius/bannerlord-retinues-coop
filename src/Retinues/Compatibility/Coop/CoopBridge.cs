@@ -19,9 +19,9 @@ namespace Retinues.Compatibility.Coop
         /// <summary>
         /// Goes up whenever a message or payload changes shape; both sides must agree. 1.x forks used 1 to 5; 2.0
         /// payloads (editor actions by name, wrapper XML snapshots) start at 6. 7: item unlocks and stocks. 8: the shared skill pool. 9: notices for one player. 10: troop snapshots
-        /// hold only what changed.
+        /// hold only what changed. 11: one skill pool per player clan.
         /// </summary>
-        public const int ProtocolVersion = 10;
+        public const int ProtocolVersion = 11;
 
         // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ //
         //                     Adapter-filled                     //
