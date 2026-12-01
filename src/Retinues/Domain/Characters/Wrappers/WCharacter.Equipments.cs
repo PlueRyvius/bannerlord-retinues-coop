@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using HarmonyLib;
 using Retinues.Domain.Characters.Helpers;
 using Retinues.Domain.Equipments.Models;
 using Retinues.Framework.Model.Attributes;
@@ -14,15 +15,25 @@ namespace Retinues.Domain.Characters.Wrappers
         //                         Roster                         //
         // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ //
 
+        private static readonly AccessTools.FieldRef<BasicCharacterObject, MBEquipmentRoster> RosterField =
+            AccessTools.FieldRefAccess<BasicCharacterObject, MBEquipmentRoster>("_equipmentRoster");
+
         private MEquipmentRoster _equipmentRosterCache;
         public MEquipmentRoster EquipmentRoster
         {
             get
             {
-                if (_equipmentRosterCache != null)
-                    return _equipmentRosterCache;
+                var roster = RosterField(Base);
 
-                var roster = Reflection.GetFieldValue<MBEquipmentRoster>(Base, "_equipmentRoster");
+                if (_equipmentRosterCache != null)
+                {
+                    if (roster == null || ReferenceEquals(_equipmentRosterCache.Base, roster))
+                        return _equipmentRosterCache;
+
+                    // The roster was replaced under the cached wrapper.
+                    AdoptEquipments(_equipmentRosterCache.Base, roster);
+                    _equipmentRosterCache = null;
+                }
 
                 if (roster == null)
                 {
@@ -59,6 +70,25 @@ namespace Retinues.Domain.Characters.Wrappers
                 Reflection.SetFieldValue(roster, "_equipments", new MBList<Equipment>());
 
             return roster;
+        }
+
+        /// <summary>
+        /// A troop's roster was replaced by one with no equipment list. Bannerlord Coop does that on
+        /// a player's game: it syncs the roster field from the server and creates the server's new
+        /// roster there without its constructor. The new roster takes the equipment the troop had,
+        /// so the troop keeps it until the server's snapshot arrives.
+        /// </summary>
+        private static void AdoptEquipments(MBEquipmentRoster previous, MBEquipmentRoster roster)
+        {
+            if (Reflection.GetFieldValue<MBList<Equipment>>(roster, "_equipments") != null)
+                return;
+
+            var kept = Reflection.GetFieldValue<MBList<Equipment>>(previous, "_equipments");
+            Reflection.SetFieldValue(
+                roster,
+                "_equipments",
+                kept == null ? new MBList<Equipment>() : new MBList<Equipment>(kept)
+            );
         }
 
         /// <summary>

@@ -104,15 +104,18 @@ import/export.
   upgrades on the server, where the injected retinue targets don't exist (to check in game: Coop applies the party
   screen's roster changes, not the upgrade itself, so this may already work). Progress messages and the new retinue
   pop-up reach the player whose clan earned them (`Compatibility/Coop/CoopNotices`, snapshot key `retinues:notice`,
-  shown in the player's own language; protocol 8). 2.0 has no auto-join or rank-up of its own.
+  shown in the player's own language; protocol 9). 2.0 has no auto-join or rank-up of its own.
 - **Unlocks and stocks. Done (2026-11-30).** They stay global. `Compatibility/Coop/CoopItems` sends every item with
   unlock progress or stock to players' games (snapshot key `retinues:items`, at join and within 5 s of a change),
   and players' games announce new unlocks. Kills and discards add progress through `UnlockProgress`, which on a
   player's game sends it to the server (op `coop.unlockProgress`); `CoopDiscardPatch` reads discards before Coop's
   inventory Done, as in 1.x. In game, an item the campaign unlocks and an item discarded ten times are unlocked on
   both sides. Protocol 7.
-- **Skill points:** `WCharacter.SkillPoints` travels in the snapshot. The shared pool
-  (`SharedSkillPoolBehavior.SharedSkillPoints`) is global: send it, or make it per player.
+- **Skill points. Done (2026-11-30).** `WCharacter.SkillPoints` travels in the troop snapshot. The shared pool
+  stays the campaign's, as in single player: troops earn into it on the server, and the server spends from it when
+  it runs a player's edit. `Compatibility/Coop/CoopPool` sends it to players' games (snapshot key `retinues:pool`,
+  at join and within a second of a change), so their editors show and check the server's pool. Protocol 8. A pool
+  per player would be Andy's call.
 - **Settings. Done (2026-11-30):** see gap 4 below.
 - **Off in co-op v1, with a message:** doctrines (global in 2.0), presets, purge, library import and export.
 - **Strings** for the co-op messages in `loc/`, a short README section, and in-game tests.
@@ -145,6 +148,9 @@ yet.**
    players' games, so a troop cloned there (Add upgrade) had no skill table, and the server's snapshot could not set
    its skills. `WCharacter.EnsureSkillTable` fills it in, as 1.x did; in game the new troop's skills now match the
    server's. Coop 0.1.8 blocks only `MBBodyProperty`'s StringId setter, not its constructor.
+   Equipment rosters too: Coop also syncs a troop's `_equipmentRoster` field and creates the server's new rosters on
+   players' games without their list. `WCharacter.EquipmentRoster` follows a swapped roster and moves the troop's
+   equipment onto it, and `CoopRosterPatch` gives a list-less roster an empty list before the game reads it.
 2. **Local side effects the snapshot doesn't undo:** gold and influence (Coop syncs them from the server, so they
    correct once the server's value changes), `WItem` stocks and unlocks, the shared skill pool. These only drift
    when the server refuses an edit the player's game allowed.
