@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Xml.Linq;
 using Retinues.Domain;
@@ -223,7 +224,7 @@ namespace Retinues.Compatibility.Coop
                 // Comparing with the troop as it is here, not with what was last applied, also
                 // undoes anything this game changed by itself (an edit the server refused, or
                 // an option change here).
-                if (troop.SerializeAll() == xml)
+                if (SameState(troop.SerializeAll(), xml))
                     continue;
 
                 troop.Deserialize(xml);
@@ -231,7 +232,7 @@ namespace Retinues.Compatibility.Coop
             }
 
             var factionXml = root.Element("Faction")?.Value;
-            if (!string.IsNullOrEmpty(factionXml) && faction.SerializeAll() != factionXml)
+            if (!string.IsNullOrEmpty(factionXml) && !SameState(faction.SerializeAll(), factionXml))
             {
                 faction.Deserialize(factionXml);
                 changed = true;
@@ -266,6 +267,79 @@ namespace Retinues.Compatibility.Coop
                 if (kv.Key != key && kv.Value.Contains(id))
                     return true;
             return false;
+        }
+
+        /// <summary>
+        /// Whether two serialized wrappers hold the same state. The server (.NET) and a
+        /// player's game (.NET Framework) write the same state differently: attributes in another
+        /// order, doubles with another number of digits, and another name for the same enum
+        /// value. So this compares values, not text.
+        /// </summary>
+        internal static bool SameState(string a, string b)
+        {
+            if (a == b)
+                return true;
+            if (string.IsNullOrEmpty(a) || string.IsNullOrEmpty(b))
+                return false;
+            try
+            {
+                return Canonical(a) == Canonical(b);
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
+
+        /// <summary>One "path=value" line per element and XML attribute, sorted.</summary>
+        private static string Canonical(string xml)
+        {
+            var lines = new List<string>();
+            Walk(XElement.Parse(xml), "", lines);
+            lines.Sort(StringComparer.Ordinal);
+            return string.Join("\n", lines);
+        }
+
+        private static void Walk(XElement el, string path, List<string> lines)
+        {
+            foreach (var attr in el.Attributes())
+                lines.Add(path + "/@" + attr.Name.LocalName + "=" + Value(attr.Value));
+
+            if (!el.HasElements)
+            {
+                lines.Add(path + "=" + Value(el.Value));
+                return;
+            }
+
+            // Children keep their place among siblings of the same name (lists stay ordered).
+            var seen = new Dictionary<string, int>(StringComparer.Ordinal);
+            foreach (var child in el.Elements())
+            {
+                var name = child.Name.LocalName;
+                seen.TryGetValue(name, out var n);
+                seen[name] = ++n;
+                Walk(child, path + "/" + name + "[" + n + "]", lines);
+            }
+        }
+
+        // FormationClass.Unset == NumberOfAllFormations; each runtime prints a different one.
+        private static readonly Dictionary<string, string> EnumAliases = new(StringComparer.Ordinal)
+        {
+            ["NumberOfAllFormations"] = "Unset",
+        };
+
+        private static string Value(string v)
+        {
+            v = v?.Trim() ?? "";
+            if (EnumAliases.TryGetValue(v, out var alias))
+                return alias;
+            if (
+                v.Length > 0
+                && v.IndexOf('.') >= 0
+                && double.TryParse(v, NumberStyles.Float, CultureInfo.InvariantCulture, out var d)
+            )
+                return d.ToString("R", CultureInfo.InvariantCulture);
+            return v;
         }
 
         private static string StringIdOf(string xml)
