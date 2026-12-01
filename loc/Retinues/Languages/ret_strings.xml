@@ -362,6 +362,9 @@
       id="ret_coop_faction_missing"
       text="That clan or kingdom was not found on the server." />
     <string
+      id="ret_coop_import_unreadable"
+      text="The server could not read that import." />
+    <string
       id="ret_coop_not_on_server"
       text="That is not done on the server." />
     <string
@@ -1355,6 +1358,27 @@
       id="ret_immortals_restored_message"
       text="Immortals: {REVIVED} of {TOTAL} fallen {TROOP} survived grievous wounds." />
     <string
+      id="ret_import_item_not_allowed"
+      text="{TROOP}: {ITEM} ({REASON})." />
+    <string
+      id="ret_import_not_enough_gold"
+      text="The import needs {GOLD} denars for equipment; you have {HAVE}." />
+    <string
+      id="ret_import_not_enough_points"
+      text="The import needs {POINTS} skill points." />
+    <string
+      id="ret_import_over_skill_cap"
+      text="{TROOP}: {SKILL} {VALUE} is over the cap of {CAP}." />
+    <string
+      id="ret_import_over_skill_total"
+      text="{TROOP}: {USED} skill points in total is over the limit of {LIMIT}." />
+    <string
+      id="ret_import_too_heavy"
+      text="{TROOP}: equipment too heavy." />
+    <string
+      id="ret_import_too_valuable"
+      text="{TROOP}: equipment too valuable." />
+    <string
       id="ret_in_stock"
       text="In Stock ({STOCK})" />
     <string
@@ -1604,6 +1628,12 @@
       id="ret_library_import_button"
       text="Import" />
     <string
+      id="ret_library_import_confirm_desc_faction_coop"
+      text="This will overwrite the {NAME} troops.{newline}{newline}Anything missing from the export will be left unchanged.{newline}{newline}In co-op the imported troops must keep to the editor&apos;s rules, and cost the skill points and gold the editor would charge.{newline}{newline}Continue?" />
+    <string
+      id="ret_library_import_confirm_desc_replace_troop_coop"
+      text="{TARGET} in {FACTION} will be replaced with the imported troop.{newline}{newline}In co-op the imported troop must keep to the editor&apos;s rules, and costs the skill points and gold the editor would charge.{newline}{newline}Continue?" />
+    <string
       id="ret_library_import_confirm_title"
       text="Import" />
     <string
@@ -1636,6 +1666,12 @@
     <string
       id="ret_library_import_override_faction_title"
       text="Override Faction" />
+    <string
+      id="ret_library_import_refused_desc"
+      text="The import was undone: {REASON}" />
+    <string
+      id="ret_library_import_refused_title"
+      text="Import Refused" />
     <string
       id="ret_library_import_replace_troop_desc"
       text="Select the troop to replace in {FACTION}." />
