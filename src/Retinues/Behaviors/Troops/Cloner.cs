@@ -183,6 +183,11 @@ namespace Retinues.Behaviors.Troops
                     CharacterCloner.SetBaseUpgradeTargets(clonedSrc, clonedTargets);
                 }
 
+                // Each troop's mount requirement depends on its sources, which only exist now
+                // that the tree is linked. Equipment was copied before, when it had none.
+                for (int i = 0; i < created.Count; i++)
+                    created[i]?.UpdateItemRequirements(updateTargets: false);
+
                 // 3) Unlock items for the whole tree (single notification).
                 if (equipments)
                 {
