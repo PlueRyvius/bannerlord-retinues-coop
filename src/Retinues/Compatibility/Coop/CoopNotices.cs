@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using Retinues.Behaviors.Doctrines;
+using Retinues.Behaviors.Experience;
 using Retinues.Behaviors.Retinues;
 using Retinues.Domain.Factions.Wrappers;
 using Retinues.Framework.Runtime;
@@ -23,6 +24,7 @@ namespace Retinues.Compatibility.Coop
 
         private const string ProgressKind = "retinueProgress";
         private const string UnlockedKind = "retinueUnlocked";
+        private const string SkillPointsKind = "skillPoints";
         private const string FeatKind = "featCompleted";
 
         // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ //
@@ -41,6 +43,10 @@ namespace Retinues.Compatibility.Coop
         /// <summary>Server: a retinue the player's clan unlocked, for the new retinue pop-up.</summary>
         public static void RetinueUnlocked(Hero hero, string retinueId, string retinueName) =>
             Send(hero, UnlockedKind, retinueId, retinueName);
+
+        /// <summary>Server: skill points a troop (or, with no troop, the clan's pool) earned.</summary>
+        public static void SkillPoints(Hero hero, string troopName, int points) =>
+            Send(hero, SkillPointsKind, troopName ?? "", Int(points));
 
         /// <summary>Server: a feat the player's clan completed, for the feat notice.</summary>
         public static void FeatCompleted(Hero hero, string featId) => Send(hero, FeatKind, featId);
@@ -86,6 +92,9 @@ namespace Retinues.Compatibility.Coop
                     break;
                 case UnlockedKind when f.Length >= 4:
                     RetinuesBehavior.ShowUnlockedPopup(f[2], f[3]);
+                    break;
+                case SkillPointsKind when f.Length >= 4:
+                    SkillPointExperienceGain.ShowPoints(f[2], ParseInt(f[3]));
                     break;
                 case FeatKind when f.Length >= 3:
                     DoctrinesBehavior.ShowFeatCompleted(f[2]);

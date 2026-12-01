@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Retinues.Behaviors.Doctrines.Catalogs;
+using Retinues.Domain;
 using Retinues.Domain.Characters.Wrappers;
 using Retinues.Interface.Services;
 using Retinues.Settings;
@@ -58,6 +59,28 @@ namespace Retinues.Behaviors.Experience
             SkillXpSource source
         )
         {
+            // With several players (co-op, on the server) the troops are some player's: run as
+            // that player, so the ownership check, the pool and the message below are theirs.
+            var owner = TroopOwners.IsMultiplayer ? OwnerOf(party) : null;
+            using (owner != null ? Player.ActAs(owner) : null)
+                Apply(wc, party, gainedXp, source);
+        }
+
+        /// <summary>The player hero whose troops the party holds, if any.</summary>
+        private static Hero OwnerOf(PartyBase party)
+        {
+            var hero = party?.LeaderHero ?? party?.Owner;
+            var clan = TroopOwners.PlayerClanOver(hero?.Clan ?? party?.MapFaction as Clan);
+            return clan?.Leader;
+        }
+
+        private static void Apply(
+            WCharacter wc,
+            PartyBase party,
+            int gainedXp,
+            SkillXpSource source
+        )
+        {
             if (wc == null || gainedXp <= 0)
                 return;
 
@@ -92,20 +115,7 @@ namespace Retinues.Behaviors.Experience
             {
                 int chunks = SharedSkillPoolBehavior.AddExperience(gainedXp, xpRequired);
                 if (chunks > 0)
-                {
-                    if (chunks > 1)
-                        Notifications.Message(
-                            L.T(
-                                    "shared_skill_points_gained",
-                                    "Your troops earned {POINTS} skill points."
-                                )
-                                .SetTextVariable("POINTS", chunks)
-                        );
-                    else
-                        Notifications.Message(
-                            L.T("shared_skill_point_gained", "Your troops earned a skill point.")
-                        );
-                }
+                    AnnouncePoints(null, chunks);
 
                 return;
             }
@@ -119,19 +129,56 @@ namespace Retinues.Behaviors.Experience
                 int chunks = wc.SkillPointsExperience / xpRequired;
                 wc.SkillPoints += chunks;
                 wc.SkillPointsExperience -= chunks * xpRequired;
+                AnnouncePoints(wc.Name, chunks);
+            }
+        }
 
-                if (chunks > 1)
+        /// <summary>
+        /// Tells the acting player their troops earned skill points. The co-op server has no
+        /// screen: the message goes to that player's game.
+        /// </summary>
+        private static void AnnouncePoints(string troopName, int points)
+        {
+            if (Compatibility.Coop.CoopState.IsServerProcess)
+            {
+                Compatibility.Coop.CoopNotices.SkillPoints(Player.ActingHero, troopName, points);
+                return;
+            }
+
+            ShowPoints(troopName, points);
+        }
+
+        /// <summary>Shows the skill points message (a troop's, or the pool's when no troop).</summary>
+        internal static void ShowPoints(string troopName, int points)
+        {
+            if (string.IsNullOrEmpty(troopName))
+            {
+                if (points > 1)
                     Notifications.Message(
-                        L.T("skill_points_gained", "{TROOP} earned {POINTS} skill points.")
-                            .SetTextVariable("TROOP", wc.Name)
-                            .SetTextVariable("POINTS", chunks)
+                        L.T(
+                                "shared_skill_points_gained",
+                                "Your troops earned {POINTS} skill points."
+                            )
+                            .SetTextVariable("POINTS", points)
                     );
                 else
                     Notifications.Message(
-                        L.T("skill_point_gained", "{TROOP} earned a skill point.")
-                            .SetTextVariable("TROOP", wc.Name)
+                        L.T("shared_skill_point_gained", "Your troops earned a skill point.")
                     );
+                return;
             }
+
+            if (points > 1)
+                Notifications.Message(
+                    L.T("skill_points_gained", "{TROOP} earned {POINTS} skill points.")
+                        .SetTextVariable("TROOP", troopName)
+                        .SetTextVariable("POINTS", points)
+                );
+            else
+                Notifications.Message(
+                    L.T("skill_point_gained", "{TROOP} earned a skill point.")
+                        .SetTextVariable("TROOP", troopName)
+                );
         }
 
         /// <summary>

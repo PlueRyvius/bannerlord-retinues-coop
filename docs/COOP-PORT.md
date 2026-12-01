@@ -111,11 +111,15 @@ import/export.
   player's game sends it to the server (op `coop.unlockProgress`); `CoopDiscardPatch` reads discards before Coop's
   inventory Done, as in 1.x. In game, an item the campaign unlocks and an item discarded ten times are unlocked on
   both sides. Protocol 7.
-- **Skill points. Done (2026-11-30).** `WCharacter.SkillPoints` travels in the troop snapshot. The shared pool
-  stays the campaign's, as in single player: troops earn into it on the server, and the server spends from it when
-  it runs a player's edit. `Compatibility/Coop/CoopPool` sends it to players' games (snapshot key `retinues:pool`,
-  at join and within a second of a change), so their editors show and check the server's pool. Protocol 8. A pool
-  per player would be Andy's call.
+- **Skill points. Done (2026-11-30); a pool per player clan (2026-12-01, Andy's call).** `WCharacter.SkillPoints`
+  travels in the troop snapshot. With the shared pool on, each player clan has its own pool (`SharedSkillPoolBehavior`
+  keys it by the acting player's clan; this game's own clan keeps the old save fields, so single player is
+  unchanged). On the server, skill XP runs as the player who owns the party (`Player.ActAs`), so a player's troops
+  earn into their clan's pool (or their own points) and the "earned a skill point" message goes to that player's
+  game (`CoopNotices` kind `skillPoints`). Before, XP on the server counted only for the server's own hero, so
+  players' troops earned nothing there. The server spends from the pool of the player whose edit it runs.
+  `Compatibility/Coop/CoopPool` sends every player clan's pool to players' games (snapshot key `retinues:pool`, one
+  `clanId=points` line each, at join and within a second of a change). Protocol 11.
 - **Settings. Done (2026-11-30):** see gap 4 below.
 - **Off in co-op v1, with a message:** presets, purge, library import and export.
 - **Doctrines and feats per player clan (2026-12-01, Andy's call).** `Doctrine` and `Feat` read and write the acting
@@ -126,7 +130,7 @@ import/export.
   takes its own clan's. Daily feats run once per player on the server; a completed feat's notice goes to that
   player's game (`CoopNotices` kind `featCompleted`). Effects that act on a party or settlement (caravan, militia and
   villager troops, militia, the Bound by Honor morale bonus) use the owning player clan's doctrines
-  (`Doctrine.IsAcquiredBy`). Protocol 11.
+  (`Doctrine.IsAcquiredBy`). Protocol 12.
   Open, for Andy: battle, recruit, upgrade and tournament feats happen on the player's game (missions and screens
   there), and quest and hideout feats name no player, so the server cannot credit them. Mission-time effects
   (Immortals survival) are likewise on the player's game.
