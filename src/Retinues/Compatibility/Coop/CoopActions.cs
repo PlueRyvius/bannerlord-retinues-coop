@@ -189,14 +189,19 @@ namespace Retinues.Compatibility.Coop
         public static (bool Ok, string Message) Run(Hero hero, string name, IList<string> a)
         {
             if (Off.Contains(name) || Local.Contains(name))
-                return (false, "That is not done on the server.");
+                return (false, L.S("coop_not_on_server", "That is not done on the server."));
 
             var action = ControllerActions.Find(name);
             if (action == null)
-                return (false, $"The server's Retinues has no '{name}' action.");
+                return (
+                    false,
+                    L.T("coop_action_unknown", "The server's Retinues has no '{NAME}' action.")
+                        .SetTextVariable("NAME", name)
+                        .ToString()
+                );
 
             if (a == null || a.Count < AnswersStart)
-                return (false, "The edit arrived incomplete.");
+                return (false, L.S("coop_edit_incomplete", "The edit arrived incomplete."));
 
             IBaseFaction faction = a[0] switch
             {
@@ -211,12 +216,18 @@ namespace Retinues.Compatibility.Coop
                 _ => null,
             };
             if (raw == null)
-                return (false, "That clan or kingdom was not found on the server.");
+                return (
+                    false,
+                    L.S("coop_faction_missing", "That clan or kingdom was not found on the server.")
+                );
 
             if (!TroopOwners.CanEdit(hero, raw))
                 return (
                     false,
-                    "You can edit only your clan's troops, and your kingdom's as its ruler."
+                    L.S(
+                        "coop_own_troops_only",
+                        "In co-op you can edit only your clan's troops, and your kingdom's as its ruler."
+                    )
                 );
 
             WCharacter character = null;
@@ -224,7 +235,10 @@ namespace Retinues.Compatibility.Coop
             {
                 character = WCharacter.Get(a[2]);
                 if (character == null || !faction.Troops.Any(t => t?.StringId == a[2]))
-                    return (false, "That troop is not one of yours on the server.");
+                    return (
+                        false,
+                        L.S("coop_troop_not_yours", "That troop is not one of yours on the server.")
+                    );
             }
 
             using (Player.ActAs(hero))
@@ -243,7 +257,10 @@ namespace Retinues.Compatibility.Coop
 
                 object arg = true;
                 if (!isPaste && !TryDecode(action.ArgType, a[6], out arg))
-                    return (false, "The server could not read that edit.");
+                    return (
+                        false,
+                        L.S("coop_edit_unreadable", "The server could not read that edit.")
+                    );
 
                 var reason = action.Reason(arg);
                 if (reason != null)
@@ -255,7 +272,7 @@ namespace Retinues.Compatibility.Coop
                     ok = action.Execute(arg);
 
                 if (!ok)
-                    return (false, "The server did not make that edit.");
+                    return (false, L.S("coop_edit_not_made", "The server did not make that edit."));
             }
 
             CoopSnapshots.MarkChanged(faction);

@@ -26,8 +26,35 @@ namespace Retinues.Behaviors.Retinues
             if (deltaPoints <= 0)
                 return;
 
-            // The co-op server has no screen; its players' games don't get these yet.
+            // The co-op server has no screen: the message goes to the player whose clan made
+            // the progress, and their game shows it.
             if (Compatibility.Coop.CoopState.IsServerProcess)
+            {
+                Compatibility.Coop.CoopNotices.RetinueProgress(
+                    Player.ActingHero,
+                    culture.StringId,
+                    (int)source,
+                    deltaPoints,
+                    totalPoints
+                );
+                return;
+            }
+
+            ShowProgress(culture, source, deltaPoints, totalPoints);
+        }
+
+        /// <summary>
+        /// Shows a retinue unlock progress message (on a co-op player's game, for progress the
+        /// server made for that player's clan).
+        /// </summary>
+        internal static void ShowProgress(
+            WCulture culture,
+            RetinueProgressSource source,
+            int deltaPoints,
+            int totalPoints
+        )
+        {
+            if (culture?.Base == null || deltaPoints <= 0)
                 return;
 
             var sourceText = GetProgressSourceText(source);
@@ -53,16 +80,33 @@ namespace Retinues.Behaviors.Retinues
         /// </summary>
         private void NotifyUnlockedPopup(WCharacter retinue)
         {
-            // The co-op server has no screen (a pausing pop-up there would never be answered).
+            // The co-op server has no screen (a pausing pop-up there would never be answered):
+            // the pop-up goes to the player whose clan unlocked the retinue.
             if (Compatibility.Coop.CoopState.IsServerProcess)
+            {
+                Compatibility.Coop.CoopNotices.RetinueUnlocked(
+                    Player.ActingHero,
+                    retinue.StringId,
+                    retinue.Name
+                );
                 return;
+            }
 
+            ShowUnlockedPopup(retinue.StringId, retinue.Name);
+        }
+
+        /// <summary>
+        /// Shows the new retinue pop-up. Takes the retinue's id and name, because on a co-op
+        /// player's game the pop-up can arrive before the server's snapshot of the retinue.
+        /// </summary>
+        internal static void ShowUnlockedPopup(string retinueId, string retinueName)
+        {
             var title = L.T("retinue_unlock_popup_title", "New Retinue Acquired");
             var body = L.T(
                     "retinue_unlock_popup_text",
                     "You can now hire your newly acquired {RETINUE}."
                 )
-                .SetTextVariable("RETINUE", retinue.Name);
+                .SetTextVariable("RETINUE", retinueName);
 
             var ok = GameTexts.FindText("str_ok");
             var go = L.T("go_to_editor", "Go to editor");
@@ -72,7 +116,10 @@ namespace Retinues.Behaviors.Retinues
                 onChoice1: () => { }, // OK
                 onChoice2: () =>
                     EditorLauncher.Launch(
-                        EditorLaunchArgs.Player(faction: Player.Clan, character: retinue)
+                        EditorLaunchArgs.Player(
+                            faction: Player.Clan,
+                            character: WCharacter.Get(retinueId)
+                        )
                     ),
                 choice1Text: ok,
                 choice2Text: go,
@@ -99,7 +146,7 @@ namespace Retinues.Behaviors.Retinues
         /// <summary>
         /// Gets the localized text for the given progress source.
         /// </summary>
-        private string GetProgressSourceText(RetinueProgressSource source)
+        private static string GetProgressSourceText(RetinueProgressSource source)
         {
             return source switch
             {
