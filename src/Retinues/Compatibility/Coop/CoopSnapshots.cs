@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Xml.Linq;
 using Retinues.Domain;
@@ -34,6 +35,9 @@ namespace Retinues.Compatibility.Coop
         private static readonly Dictionary<string, string> LastSent = new(StringComparer.Ordinal);
         private static DateTime _lastCheck = DateTime.MinValue;
 
+        // Server: owner factions the periodic check still has to look at, one per tick.
+        private static readonly Queue<string> ToCheck = new();
+
         // Player's game: the troop ids each faction had in the last snapshot applied.
         private static readonly Dictionary<string, HashSet<string>> KnownIds = new(
             StringComparer.Ordinal
@@ -44,6 +48,7 @@ namespace Retinues.Compatibility.Coop
         {
             Changed.Clear();
             LastSent.Clear();
+            ToCheck.Clear();
             KnownIds.Clear();
             _lastCheck = DateTime.MinValue;
         }
@@ -67,16 +72,21 @@ namespace Retinues.Compatibility.Coop
             if (broadcast == null || !CoopState.IsServer || Campaign.Current == null)
                 return;
 
-            if (DateTime.UtcNow - _lastCheck > CheckEvery)
+            // The periodic check looks at one faction per tick, so its cost (a full capture,
+            // ~5 to 20 ms a faction) never adds up in one frame however many players there are.
+            if (ToCheck.Count == 0 && DateTime.UtcNow - _lastCheck > CheckEvery)
             {
                 _lastCheck = DateTime.UtcNow;
                 foreach (var faction in OwnerFactions())
                 {
                     var key = KeyOf(faction);
                     if (key != null)
-                        Changed.Add(key);
+                        ToCheck.Enqueue(key);
                 }
             }
+
+            if (ToCheck.Count > 0)
+                Changed.Add(ToCheck.Dequeue());
 
             if (Changed.Count == 0)
                 return;
@@ -194,6 +204,7 @@ namespace Retinues.Compatibility.Coop
             foreach (var troop in TroopsOf(faction))
                 before.Add(troop.StringId);
 
+            var changed = false;
             var ids = new HashSet<string>(StringComparer.Ordinal);
             foreach (var el in root.Elements("Troop"))
             {
@@ -206,13 +217,26 @@ namespace Retinues.Compatibility.Coop
                     continue;
                 }
 
-                troop.Deserialize(xml);
                 ids.Add(id);
+
+                // A troop already as the server has it is not applied again: applying is the
+                // costly part (about 20 ms a troop), and a snapshot holds the whole faction.
+                // Comparing with the troop as it is here, not with what was last applied, also
+                // undoes anything this game changed by itself (an edit the server refused, or
+                // an option change here).
+                if (SameState(troop.SerializeAll(), xml))
+                    continue;
+
+                troop.Deserialize(xml);
+                changed = true;
             }
 
             var factionXml = root.Element("Faction")?.Value;
-            if (!string.IsNullOrEmpty(factionXml))
+            if (!string.IsNullOrEmpty(factionXml) && !SameState(faction.SerializeAll(), factionXml))
+            {
                 faction.Deserialize(factionXml);
+                changed = true;
+            }
 
             // Troops the faction no longer uses go back to the stub pool, as on the server.
             foreach (var id in before)
@@ -225,9 +249,13 @@ namespace Retinues.Compatibility.Coop
                 {
                     troop.IsActiveStub = false;
                     troop.HiddenInEncyclopedia = true;
+                    changed = true;
                 }
             }
             KnownIds[key] = ids;
+
+            if (!changed)
+                return;
 
             WCharacter.InvalidateTroopSourceCaches();
             RefreshEditor(faction);
@@ -241,8 +269,93 @@ namespace Retinues.Compatibility.Coop
             return false;
         }
 
+        /// <summary>
+        /// Whether two serialized wrappers hold the same state. The server (.NET) and a
+        /// player's game (.NET Framework) write the same state differently: attributes in another
+        /// order, doubles with another number of digits, and another name for the same enum
+        /// value. So this compares values, not text.
+        /// </summary>
+        internal static bool SameState(string a, string b)
+        {
+            if (a == b)
+                return true;
+            if (string.IsNullOrEmpty(a) || string.IsNullOrEmpty(b))
+                return false;
+            try
+            {
+                return Canonical(a) == Canonical(b);
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
+
+        /// <summary>One "path=value" line per element and XML attribute, sorted.</summary>
+        private static string Canonical(string xml)
+        {
+            var lines = new List<string>();
+            Walk(XElement.Parse(xml), "", lines);
+            lines.Sort(StringComparer.Ordinal);
+            return string.Join("\n", lines);
+        }
+
+        private static void Walk(XElement el, string path, List<string> lines)
+        {
+            foreach (var attr in el.Attributes())
+                lines.Add(path + "/@" + attr.Name.LocalName + "=" + Value(attr.Value));
+
+            if (!el.HasElements)
+            {
+                lines.Add(path + "=" + Value(el.Value));
+                return;
+            }
+
+            // Children keep their place among siblings of the same name (lists stay ordered).
+            var seen = new Dictionary<string, int>(StringComparer.Ordinal);
+            foreach (var child in el.Elements())
+            {
+                var name = child.Name.LocalName;
+                seen.TryGetValue(name, out var n);
+                seen[name] = ++n;
+                Walk(child, path + "/" + name + "[" + n + "]", lines);
+            }
+        }
+
+        // FormationClass.Unset == NumberOfAllFormations; each runtime prints a different one.
+        private static readonly Dictionary<string, string> EnumAliases = new(StringComparer.Ordinal)
+        {
+            ["NumberOfAllFormations"] = "Unset",
+        };
+
+        private static string Value(string v)
+        {
+            v = v?.Trim() ?? "";
+            if (EnumAliases.TryGetValue(v, out var alias))
+                return alias;
+            if (
+                v.Length > 0
+                && v.IndexOf('.') >= 0
+                && double.TryParse(v, NumberStyles.Float, CultureInfo.InvariantCulture, out var d)
+            )
+                return d.ToString("R", CultureInfo.InvariantCulture);
+            return v;
+        }
+
         private static string StringIdOf(string xml)
         {
+            // The root element's stringId attribute, without parsing the whole troop.
+            const string Attr = " stringId=\"";
+            var end = xml?.IndexOf('>') ?? -1;
+            var at = end < 0 ? -1 : xml.IndexOf(Attr, 0, end, StringComparison.Ordinal);
+            if (at >= 0)
+            {
+                var from = at + Attr.Length;
+                var to = xml.IndexOf('"', from);
+                if (to > from)
+                    return xml.Substring(from, to - from);
+            }
+
             try
             {
                 return (string)XElement.Parse(xml).Attribute("stringId");
