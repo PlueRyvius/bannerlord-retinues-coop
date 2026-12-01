@@ -10,8 +10,8 @@ using GameInterface.Services.GameState.Messages;
 using GameInterface.Services.ObjectManager;
 using GameInterface.Services.Players;
 using LiteNetLib;
-using Retinues.Coop.Messages;
 using Retinues.Compatibility.Coop;
+using Retinues.Coop.Messages;
 using Retinues.Interface.Services;
 using Retinues.Utilities;
 using TaleWorlds.CampaignSystem;
@@ -66,7 +66,9 @@ namespace Retinues.Coop.Handlers
             }
             catch (Exception e)
             {
-                Log.Warning("Co-op: handler did not close cleanly: " + e.GetBaseException().Message);
+                Log.Warning(
+                    "Co-op: handler did not close cleanly: " + e.GetBaseException().Message
+                );
             }
         }
     }
@@ -140,9 +142,7 @@ namespace Retinues.Coop.Handlers
                     $"Co-op: the server did not accept this game ({reply.Detail}; server protocol {reply.ProtocolVersion}, here {CoopBridge.ProtocolVersion}). Troop edits are off."
                 );
                 if (!refused)
-                    GameThread.RunSafe(() =>
-                        CoopBridge.Notify(CoopBridge.RefusedText)
-                    );
+                    GameThread.RunSafe(() => CoopBridge.Notify(CoopBridge.RefusedText));
                 refused = true;
                 return;
             }
