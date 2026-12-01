@@ -18,9 +18,10 @@ namespace Retinues.Compatibility.Coop
     {
         /// <summary>
         /// Goes up whenever a message or payload changes shape; both sides must agree. 1.x forks used 1 to 5; 2.0
-        /// payloads (editor actions by name, wrapper XML snapshots) start at 6. 7: item unlocks and stocks. 8: the shared skill pool. 9: notices for one player.
+        /// payloads (editor actions by name, wrapper XML snapshots) start at 6. 7: item unlocks and stocks. 8: the shared skill pool. 9: notices for one player. 10: troop snapshots
+        /// hold only what changed.
         /// </summary>
-        public const int ProtocolVersion = 9;
+        public const int ProtocolVersion = 10;
 
         // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ //
         //                     Adapter-filled                     //
@@ -35,6 +36,9 @@ namespace Retinues.Compatibility.Coop
         /// <summary>Server: sends (factionId, payload) to every accepted player.</summary>
         public static Action<string, string> Broadcast { get; set; }
 
+        /// <summary>Client: asks the server for every faction's troops whole.</summary>
+        public static Action RequestSnapshots { get; set; }
+
         /// <summary>Raised when the session ends, so per-session state elsewhere can reset.</summary>
         public static event Action Ended;
 
@@ -44,6 +48,7 @@ namespace Retinues.Compatibility.Coop
             Ready = false;
             SendAction = null;
             Broadcast = null;
+            RequestSnapshots = null;
             ConfigurationManager.ClearSessionValues();
             _settingsSent = null;
             _settingsChecked = DateTime.MinValue;
@@ -190,6 +195,11 @@ namespace Retinues.Compatibility.Coop
         {
             if (!string.IsNullOrEmpty(message))
                 Notify(message);
+
+            // The edit ran here but not on the server: get the server's troops back. The
+            // server sends only troops that changed, and these did not change there.
+            if (!ok)
+                CoopSnapshots.RequestResync();
         }
 
         // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ //
@@ -240,6 +250,7 @@ namespace Retinues.Compatibility.Coop
         public static void SnapshotTick()
         {
             CoopSnapshots.Tick();
+            CoopSnapshots.ClientTick();
             CoopItems.Tick();
             CoopPool.Tick();
             SettingsTick();
