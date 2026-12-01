@@ -26,11 +26,14 @@ namespace Retinues.Behaviors.Retinues.Patches
         [SafeMethod]
         static void Postfix(MobileParty mobileParty, ref ExplainedNumber __result)
         {
-            if (DoctrineCatalog.BoundByHonor?.IsAcquired != true)
-                return; // Feature disabled.
-
-            if (!mobileParty.IsMainParty)
+            // A player's own party (with several players, any player's) and that player's doctrine.
+            if (mobileParty == null)
+                return;
+            if (!mobileParty.IsMainParty && !Domain.TroopOwners.IsPlayerParty(mobileParty))
                 return; // player party only
+
+            if (DoctrineCatalog.BoundByHonor?.IsAcquiredBy(mobileParty.LeaderHero?.Clan) != true)
+                return; // Feature disabled.
 
             var party = WParty.Get(mobileParty);
 

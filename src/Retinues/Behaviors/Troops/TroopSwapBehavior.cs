@@ -56,15 +56,16 @@ namespace Retinues.Behaviors.Troops
                 party.SwapTroops();
 
             // Stalwart militia affects militia parties
-            if (party.IsMilitia && DoctrineCatalog.StalwartMilitia.IsAcquired)
+            var owner = Patches.PartyDoctrineOwner.Of(party.Base);
+            if (party.IsMilitia && DoctrineCatalog.StalwartMilitia.IsAcquiredBy(owner))
                 party.SwapTroops(filter: t => t.IsMilitia);
 
             // Road wardens affects caravan parties
-            if (party.IsCaravan && DoctrineCatalog.RoadWardens.IsAcquired)
+            if (party.IsCaravan && DoctrineCatalog.RoadWardens.IsAcquiredBy(owner))
                 party.SwapTroops(filter: t => t.IsCaravan);
 
             // Armed peasantry affects villager parties
-            if (party.IsVillager && DoctrineCatalog.ArmedPeasantry.IsAcquired)
+            if (party.IsVillager && DoctrineCatalog.ArmedPeasantry.IsAcquiredBy(owner))
                 party.SwapTroops(filter: t => t.IsVillager);
         }
     }

@@ -109,7 +109,7 @@ namespace Retinues.Behaviors.Troops.Patches
             [HarmonyArgument(1)] int militiaToAdd
         )
         {
-            if (DoctrineCatalog.StalwartMilitia?.IsAcquired == false)
+            if (DoctrineCatalog.StalwartMilitia?.IsAcquiredBy(__instance?.OwnerClan) == false)
                 return true; // Use vanilla if doctrine not acquired.
 
             if (__instance == null || militaParty == null || militiaToAdd <= 0)

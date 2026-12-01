@@ -83,7 +83,7 @@ import/export.
   for that faction and troop, and runs the named action inside `Player.ActAs(hero)`, replaying the answers. The
   action's own conditions decide whether it runs, and batch input comes from the relayed modifiers.
 - A table of actions: relayed (edits), local (selection, preview, clipboard copy, statistics, export, the troop
-  library) or off (doctrines, presets, purge, library import).
+  library) or off (presets, purge, library import).
 - Snapshots: after an edit, and when a player joins, the server sends each owner faction's `SerializeAll()` with its
   troops' `SerializeAll()`. The player's game deserializes them, releases stubs the faction no longer uses,
   invalidates the troop caches, and fires the editor's `UIEvent.Faction` and `UIEvent.Character`.
@@ -121,7 +121,19 @@ import/export.
   `Compatibility/Coop/CoopPool` sends every player clan's pool to players' games (snapshot key `retinues:pool`, one
   `clanId=points` line each, at join and within a second of a change). Protocol 11.
 - **Settings. Done (2026-11-30):** see gap 4 below.
-- **Off in co-op v1, with a message:** doctrines (global in 2.0), presets, purge, library import and export.
+- **Off in co-op v1, with a message:** presets, purge, library import and export.
+- **Doctrines and feats per player clan (2026-12-01, Andy's call).** `Doctrine` and `Feat` read and write the acting
+  player's clan (`Behaviors/Doctrines/DoctrineStates`); this game's own clan keeps the old fields and save keys, so
+  single player is unchanged, and other clans are saved under `ret_doctrineClans`. Acquiring is relayed: the server
+  runs it as that player and charges their gold and influence. `Compatibility/Coop/CoopDoctrines` sends every player
+  clan's state (snapshot key `retinues:doctrines`, at join and within a second of a change), and a player's game
+  takes its own clan's. Daily feats run once per player on the server; a completed feat's notice goes to that
+  player's game (`CoopNotices` kind `featCompleted`). Effects that act on a party or settlement (caravan, militia and
+  villager troops, militia, the Bound by Honor morale bonus) use the owning player clan's doctrines
+  (`Doctrine.IsAcquiredBy`). Protocol 12.
+  Open, for Andy: battle, recruit, upgrade and tournament feats happen on the player's game (missions and screens
+  there), and quest and hideout feats name no player, so the server cannot credit them. Mission-time effects
+  (Immortals survival) are likewise on the player's game.
 - **Strings and README. Done (2026-11-30).** Every co-op message a player sees goes through `L.S`, and
   `loc/strings.py` adds them to `strings.json` (other languages fall back to English). A server's refusal and
   results are in the server's language. The README has a short Coop section.

@@ -104,10 +104,28 @@ namespace Retinues.Behaviors.Doctrines.Definitions
 
         public const int ProgressTarget = 100;
 
+        // This game's own clan; other player clans live in DoctrineStates (co-op, on the server).
         private int _progress = 0;
+        private bool _acquired = false;
+
+        private int RawProgress
+        {
+            get =>
+                DoctrineStates.Acting is { } s
+                    ? DoctrineStates.Get(s.DoctrineProgress, Id)
+                    : _progress;
+            set
+            {
+                if (DoctrineStates.Acting is { } s)
+                    s.DoctrineProgress[Id] = value;
+                else
+                    _progress = value;
+            }
+        }
+
         public int Progress
         {
-            get => _progress;
+            get => RawProgress;
             set
             {
                 if (!IsInProgress)
@@ -116,10 +134,10 @@ namespace Retinues.Behaviors.Doctrines.Definitions
                 if (value < 0)
                     value = 0;
 
-                _progress = value;
+                if (value > ProgressTarget)
+                    value = ProgressTarget;
 
-                if (_progress > ProgressTarget)
-                    _progress = ProgressTarget;
+                RawProgress = value;
             }
         }
 
@@ -127,11 +145,46 @@ namespace Retinues.Behaviors.Doctrines.Definitions
         /// Forcibly sets the progress to a specific value, bypassing state checks.
         /// Used for loading saved data.
         /// </summary>
-        public void ForceSet(int value) => _progress = value;
+        public void ForceSet(int value) => RawProgress = value;
 
         /* ━━━━━━━━━ State ━━━━━━━━ */
 
-        public bool IsAcquired { get; set; } = false;
+        public bool IsAcquired
+        {
+            get => DoctrineStates.Acting is { } s ? s.Acquired.Contains(Id) : _acquired;
+            set
+            {
+                if (DoctrineStates.Acting is { } s)
+                {
+                    if (value)
+                        s.Acquired.Add(Id);
+                    else
+                        s.Acquired.Remove(Id);
+                }
+                else
+                    _acquired = value;
+            }
+        }
+
+        /// <summary>
+        /// Whether the player clan over this clan (the clan itself, or the ruling clan of a kingdom
+        /// a player rules) acquired this doctrine. For effects that act on a party or settlement
+        /// rather than on "the player". With one player (single player) this is
+        /// <see cref="IsAcquired"/>.
+        /// </summary>
+        public bool IsAcquiredBy(TaleWorlds.CampaignSystem.Clan clan)
+        {
+            if (!Domain.TroopOwners.IsMultiplayer)
+                return IsAcquired;
+
+            var leader = Domain.TroopOwners.PlayerClanOver(clan)?.Leader;
+            if (leader == null)
+                return false;
+
+            using (Domain.Player.ActAs(leader))
+                return IsAcquired;
+        }
+
         public bool IsUnlocked => GetState() == State.Unlocked || Progress >= ProgressTarget; // Check both state and progress.
         public bool IsInProgress => GetState() == State.InProgress;
         public bool IsLocked => GetState() == State.Locked;
