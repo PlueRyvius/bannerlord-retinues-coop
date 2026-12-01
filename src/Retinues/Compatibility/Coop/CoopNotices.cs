@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using Retinues.Behaviors.Doctrines;
 using Retinues.Behaviors.Experience;
 using Retinues.Behaviors.Retinues;
 using Retinues.Domain.Factions.Wrappers;
@@ -24,6 +25,7 @@ namespace Retinues.Compatibility.Coop
         private const string ProgressKind = "retinueProgress";
         private const string UnlockedKind = "retinueUnlocked";
         private const string SkillPointsKind = "skillPoints";
+        private const string FeatKind = "featCompleted";
 
         // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ //
         //                         Server                         //
@@ -45,6 +47,9 @@ namespace Retinues.Compatibility.Coop
         /// <summary>Server: skill points a troop (or, with no troop, the clan's pool) earned.</summary>
         public static void SkillPoints(Hero hero, string troopName, int points) =>
             Send(hero, SkillPointsKind, troopName ?? "", Int(points));
+
+        /// <summary>Server: a feat the player's clan completed, for the feat notice.</summary>
+        public static void FeatCompleted(Hero hero, string featId) => Send(hero, FeatKind, featId);
 
         private static void Send(Hero hero, string kind, params string[] fields)
         {
@@ -90,6 +95,9 @@ namespace Retinues.Compatibility.Coop
                     break;
                 case SkillPointsKind when f.Length >= 4:
                     SkillPointExperienceGain.ShowPoints(f[2], ParseInt(f[3]));
+                    break;
+                case FeatKind when f.Length >= 3:
+                    DoctrinesBehavior.ShowFeatCompleted(f[2]);
                     break;
                 default:
                     Log.Debug($"Co-op: ignored notice '{f[1]}'.");

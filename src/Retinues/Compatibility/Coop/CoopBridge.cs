@@ -56,6 +56,7 @@ namespace Retinues.Compatibility.Coop
             CoopSnapshots.Reset();
             CoopItems.Reset();
             CoopPool.Reset();
+            CoopDoctrines.Reset();
             try
             {
                 Ended?.Invoke();
@@ -224,10 +225,11 @@ namespace Retinues.Compatibility.Coop
             var all = CoopSnapshots.ForJoin();
             all.Add((CoopItems.Key, CoopItems.ForJoin()));
             all.Add((CoopPool.Key, CoopPool.ForJoin()));
+            all.Add((CoopDoctrines.Key, CoopDoctrines.ForJoin()));
             return all;
         }
 
-        /// <summary>Client: the server sent a faction's troops, the items' unlocks and stocks, the shared skill pool, a notice, or the settings.</summary>
+        /// <summary>Client: the server sent a faction's troops, the items' unlocks and stocks, the shared skill pool, doctrines, a notice, or the settings.</summary>
         public static void ApplySnapshot(string factionId, string payload)
         {
             if (factionId == SettingsKey)
@@ -241,6 +243,8 @@ namespace Retinues.Compatibility.Coop
                 CoopItems.Apply(payload);
             else if (factionId == CoopPool.Key)
                 CoopPool.Apply(payload);
+            else if (factionId == CoopDoctrines.Key)
+                CoopDoctrines.Apply(payload);
             else if (factionId == CoopNotices.Key)
                 CoopNotices.Apply(payload);
             else
@@ -254,6 +258,7 @@ namespace Retinues.Compatibility.Coop
             CoopSnapshots.ClientTick();
             CoopItems.Tick();
             CoopPool.Tick();
+            CoopDoctrines.Tick();
             SettingsTick();
         }
 

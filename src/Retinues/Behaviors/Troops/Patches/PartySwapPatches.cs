@@ -2,6 +2,7 @@ using HarmonyLib;
 using Retinues.Behaviors.Doctrines.Catalogs;
 using Retinues.Domain.Parties.Wrappers;
 using Retinues.Framework.Runtime;
+using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Party.PartyComponents;
 
@@ -17,7 +18,7 @@ namespace Retinues.Behaviors.Troops.Patches
         [SafeMethod]
         static void Postfix(CaravanPartyComponent __instance, MobileParty __result)
         {
-            if (DoctrineCatalog.RoadWardens?.IsAcquired == false)
+            if (DoctrineCatalog.RoadWardens?.IsAcquiredBy(PartyDoctrineOwner.Of(__result)) == false)
                 return; // No need to swap if doctrine not acquired
 
             if (__result == null)
@@ -42,7 +43,10 @@ namespace Retinues.Behaviors.Troops.Patches
         [SafeMethod]
         static void Postfix(MilitiaPartyComponent __instance, MobileParty __result)
         {
-            if (DoctrineCatalog.StalwartMilitia?.IsAcquired == false)
+            if (
+                DoctrineCatalog.StalwartMilitia?.IsAcquiredBy(PartyDoctrineOwner.Of(__result))
+                == false
+            )
                 return; // No need to swap if doctrine not acquired
 
             if (__result == null)
@@ -67,7 +71,10 @@ namespace Retinues.Behaviors.Troops.Patches
         [SafeMethod]
         static void Postfix(VillagerPartyComponent __instance, MobileParty __result)
         {
-            if (DoctrineCatalog.ArmedPeasantry?.IsAcquired == false)
+            if (
+                DoctrineCatalog.ArmedPeasantry?.IsAcquiredBy(PartyDoctrineOwner.Of(__result))
+                == false
+            )
                 return; // No need to swap if doctrine not acquired
 
             if (__result == null)
@@ -80,5 +87,12 @@ namespace Retinues.Behaviors.Troops.Patches
             // Hero-safe swap: caravans always have a hero leader
             party.SwapTroops(filter: t => t.IsVillager);
         }
+    }
+
+    internal static class PartyDoctrineOwner
+    {
+        /// <summary>The clan whose doctrines apply to a party: its own, else its home settlement's owner.</summary>
+        internal static Clan Of(MobileParty party) =>
+            party == null ? null : party.ActualClan ?? party.HomeSettlement?.OwnerClan;
     }
 }

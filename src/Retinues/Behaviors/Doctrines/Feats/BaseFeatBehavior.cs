@@ -20,6 +20,10 @@ namespace Retinues.Behaviors.Doctrines.Feats
     {
         public override bool IsActive => Feat?.IsInProgress == true;
 
+        // Each player clan has its own feats: a daily feat checks each player's own party,
+        // clan and troops (and IsActive, read inside, that player's own feat state).
+        protected override bool DailyTickPerPlayer => true;
+
         protected abstract string FeatId { get; }
         protected Feat Feat => Feat.Get(FeatId);
 

@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using Retinues.Behaviors.Doctrines.Definitions;
 using Retinues.Domain;
 using Retinues.Domain.Characters.Wrappers;
 using Retinues.Domain.Equipments.Wrappers;
@@ -54,12 +55,12 @@ namespace Retinues.Compatibility.Coop
         private const string ImportAction = "ImportLibraryItem";
 
         /// <summary>
-        /// Off in co-op v1: doctrines are shared by the whole save, the server's settings win, and
-        /// a purge would wipe every player's troops.
+        /// Off in co-op: the server's settings win, and a purge would wipe every player's troops.
+        /// (Acquiring a doctrine and a library import are relayed: each player clan has its own
+        /// doctrines, and an import is checked and charged on the server.)
         /// </summary>
         private static readonly HashSet<string> Off = new(StringComparer.Ordinal)
         {
-            "Acquire",
             "ApplyDefaultPreset",
             "ApplyFreeformPreset",
             "ApplyRealisticPreset",
@@ -387,6 +388,9 @@ namespace Retinues.Compatibility.Coop
                 case WItem item:
                     text = item.StringId ?? "";
                     return true;
+                case Doctrine doctrine:
+                    text = doctrine.Id;
+                    return true;
                 case MBObjectBase mbo:
                     text = mbo.StringId ?? "";
                     return true;
@@ -431,6 +435,11 @@ namespace Retinues.Compatibility.Coop
             if (type == typeof(WItem))
             {
                 value = WItem.Get(text);
+                return value != null;
+            }
+            if (type == typeof(Doctrine))
+            {
+                value = Doctrine.Get(text);
                 return value != null;
             }
             if (typeof(MBObjectBase).IsAssignableFrom(type))

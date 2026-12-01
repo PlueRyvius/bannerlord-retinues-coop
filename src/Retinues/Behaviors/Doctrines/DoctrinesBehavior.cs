@@ -26,6 +26,7 @@ namespace Retinues.Behaviors.Doctrines
         private const string SyncKeyDoctrineAcquired = "ret_doctrineAcquired";
         private const string SyncKeyDoctrineProgress = "ret_doctrineProgress";
         private const string SyncKeyFeatProgress = "ret_featProgress";
+        private const string SyncKeyClanStates = "ret_doctrineClans";
 
         private Dictionary<string, bool> _doctrineAcquired = new(StringComparer.Ordinal);
         private Dictionary<string, int> _doctrineProgress = new(StringComparer.Ordinal);
@@ -59,6 +60,11 @@ namespace Retinues.Behaviors.Doctrines
             dataStore.SyncData(SyncKeyDoctrineAcquired, ref _doctrineAcquired);
             dataStore.SyncData(SyncKeyDoctrineProgress, ref _doctrineProgress);
             dataStore.SyncData(SyncKeyFeatProgress, ref _featProgress);
+
+            // Other player clans' doctrines (co-op): one string, so single-player saves only
+            // gain an empty entry.
+            var clans = dataStore.IsSaving ? DoctrineStates.Write() : "";
+            dataStore.SyncData(SyncKeyClanStates, ref clans);
 
             if (dataStore.IsLoading)
             {
@@ -96,6 +102,8 @@ namespace Retinues.Behaviors.Doctrines
 
                     feat.ForceSet(kvp.Value);
                 }
+
+                DoctrineStates.Read(clans);
             }
         }
 
@@ -140,6 +148,9 @@ namespace Retinues.Behaviors.Doctrines
         /// <summary>
         /// Queues a feat completion notification.
         /// </summary>
+        /// <summary>Shows a completed feat here (a co-op player's game, told by the server).</summary>
+        internal static void ShowFeatCompleted(string featId) => QueueFeatCompleted(featId);
+
         private static void QueueFeatCompleted(string featId)
         {
             if (string.IsNullOrEmpty(featId))
@@ -236,6 +247,13 @@ namespace Retinues.Behaviors.Doctrines
         {
             if (feat == null || completions <= 0)
                 return;
+
+            // The co-op server has no screen: the notice goes to the player whose feat it is.
+            if (Compatibility.Coop.CoopState.IsServerProcess)
+            {
+                Compatibility.Coop.CoopNotices.FeatCompleted(Domain.Player.ActingHero, feat.Id);
+                return;
+            }
 
             // Queue notification once per completion batch (or per feat id; your current dedupe is per flush).
             QueueFeatCompleted(feat.Id);
