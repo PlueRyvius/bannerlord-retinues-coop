@@ -269,10 +269,7 @@ namespace Retinues.Interface.Services
 
             var tracked = Track();
             if (tracked != null)
-                onSelect = tracked.Wrap<InquiryElement>(
-                    e => "s:" + elements.IndexOf(e),
-                    onSelect
-                );
+                onSelect = tracked.Wrap<InquiryElement>(e => "s:" + elements.IndexOf(e), onSelect);
             var onCancel = tracked?.Wrap("n", null);
 
             confirmText ??= GameTexts.FindText("str_accept");

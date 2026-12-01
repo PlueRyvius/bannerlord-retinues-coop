@@ -101,19 +101,26 @@ import/export.
   retinue when the player first asks for troops. Progress keys stay bare culture ids for the main hero's clan, so
   single-player saves are unchanged. Quests don't count in co-op yet (the server doesn't know which player a quest
   was for). Still to do: conversion into retinues runs in the party screen on the player's game, and Coop replays
-  upgrades on the server, where the injected retinue targets don't exist; and progress messages and the unlock pop-up
-  don't reach players. 2.0 has no auto-join or rank-up of its own.
+  upgrades on the server, where the injected retinue targets don't exist (to check in game: Coop applies the party
+  screen's roster changes, not the upgrade itself, so this may already work). Progress messages and the new retinue
+  pop-up reach the player whose clan earned them (`Compatibility/Coop/CoopNotices`, snapshot key `retinues:notice`,
+  shown in the player's own language; protocol 9). 2.0 has no auto-join or rank-up of its own.
 - **Unlocks and stocks. Done (2026-11-30).** They stay global. `Compatibility/Coop/CoopItems` sends every item with
   unlock progress or stock to players' games (snapshot key `retinues:items`, at join and within 5 s of a change),
   and players' games announce new unlocks. Kills and discards add progress through `UnlockProgress`, which on a
   player's game sends it to the server (op `coop.unlockProgress`); `CoopDiscardPatch` reads discards before Coop's
   inventory Done, as in 1.x. In game, an item the campaign unlocks and an item discarded ten times are unlocked on
   both sides. Protocol 7.
-- **Skill points:** `WCharacter.SkillPoints` travels in the snapshot. The shared pool
-  (`SharedSkillPoolBehavior.SharedSkillPoints`) is global: send it, or make it per player.
+- **Skill points. Done (2026-11-30).** `WCharacter.SkillPoints` travels in the troop snapshot. The shared pool
+  stays the campaign's, as in single player: troops earn into it on the server, and the server spends from it when
+  it runs a player's edit. `Compatibility/Coop/CoopPool` sends it to players' games (snapshot key `retinues:pool`,
+  at join and within a second of a change), so their editors show and check the server's pool. Protocol 8. A pool
+  per player would be Andy's call.
 - **Settings. Done (2026-11-30):** see gap 4 below.
 - **Off in co-op v1, with a message:** doctrines (global in 2.0), presets, purge, library import and export.
-- **Strings** for the co-op messages in `loc/`, a short README section, and in-game tests.
+- **Strings and README. Done (2026-11-30).** Every co-op message a player sees goes through `L.S`, and
+  `loc/strings.py` adds them to `strings.json` (other languages fall back to English). A server's refusal and
+  results are in the server's language. The README has a short Coop section.
 
 ## Testing
 
@@ -158,10 +165,15 @@ yet.**
    universal editor is forced off on every game in a session.
 5. **Campaign behaviours that should still run on players' games** (UI-only work, encyclopedia visibility, the
    map-bar hotkeys if any go through campaign events) are now skipped there. Mark them `RunsOnCoopClient`
-   once testing shows which ones.
+   once testing shows which ones. Reviewed 2026-11-30: `DependencyBehavior` runs there now (it only checks this
+   game's modules and warns), and the item unlock notifier and kills already did. Custom events (crafting, option
+   changes) were never skipped. The rest change campaign state, which is the server's.
 6. **Stale attributes on reused stubs:** a stub freed and then reused keeps on the player's game any attribute
    the server's copy doesn't serialize.
-7. **Formatting:** csharpier has not been run (not installed here). Run it before any upstream PR.
+7. **Formatting. Done for coop-2.0 (2026-11-30).** Upstream pins no csharpier version and isn't fully formatted by
+   any (1.4.2, 1.0.3 and 0.30.6 each reformat 135 to 156 of its 544 files), so the port uses 0.30.6, the closest.
+   Our new files are formatted whole; in upstream files we edited, only our own lines are, so upstream's code keeps
+   its layout. Open PRs format their own lines when they are next updated.
 8. **Snapshot cost. Measured and reduced (2026-11-30).** Measured with one server and one player on EtherCat
    (harness suite `retinues/cost`), for a clan of 18 troops, then 38:
    - Server capture: 5.0 / 16.2 ms. The 5 s check (nothing changed) cost the same per owner faction, all in one

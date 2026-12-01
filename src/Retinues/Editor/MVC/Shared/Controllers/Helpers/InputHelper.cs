@@ -27,7 +27,9 @@ namespace Retinues.Editor.MVC.Shared.Controllers.Helpers
 
             if (_forced is int forced)
                 batch = forced;
-            else if (Input.IsKeyDown(InputKey.LeftControl) || Input.IsKeyDown(InputKey.RightControl))
+            else if (
+                Input.IsKeyDown(InputKey.LeftControl) || Input.IsKeyDown(InputKey.RightControl)
+            )
                 batch = ControlBatchSize;
             else if (Input.IsKeyDown(InputKey.LeftShift) || Input.IsKeyDown(InputKey.RightShift))
                 batch = ShiftBatchSize;

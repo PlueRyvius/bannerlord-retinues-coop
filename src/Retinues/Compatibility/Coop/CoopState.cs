@@ -67,7 +67,9 @@ namespace Retinues.Compatibility.Coop
                 {
                     // Asked on every campaign event; the folder never changes and IsServer only
                     // ever turns on, so a yes is kept.
-                    if (_serverFolder || (_isServer != null && (bool)_isServer.GetValue(null, null)))
+                    if (
+                        _serverFolder || (_isServer != null && (bool)_isServer.GetValue(null, null))
+                    )
                         _serverKnown = true;
                     return _serverKnown;
                 }

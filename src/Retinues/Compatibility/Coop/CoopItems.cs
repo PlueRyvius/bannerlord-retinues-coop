@@ -116,7 +116,10 @@ namespace Retinues.Compatibility.Coop
 
             if (!Configuration.EquipmentNeedsUnlocking)
                 return (true, "");
-            if (method == ItemUnlockNotifier.UnlockMethod.Kills && !Configuration.UnlockItemsThroughKills)
+            if (
+                method == ItemUnlockNotifier.UnlockMethod.Kills
+                && !Configuration.UnlockItemsThroughKills
+            )
                 return (true, "");
             if (
                 method == ItemUnlockNotifier.UnlockMethod.Discards
@@ -152,7 +155,9 @@ namespace Retinues.Compatibility.Coop
             using (Player.ActAs(hero))
                 UnlockProgress.Apply(method, progress);
 
-            Log.Debug($"Co-op: {hero?.Name} reported {method} progress on {progress.Count} item(s).");
+            Log.Debug(
+                $"Co-op: {hero?.Name} reported {method} progress on {progress.Count} item(s)."
+            );
             return (true, ""); // The next tick sends the items to everyone.
         }
 
@@ -169,7 +174,9 @@ namespace Retinues.Compatibility.Coop
             var send = CoopBridge.SendAction;
             if (send == null)
             {
-                Log.Debug($"Co-op: {method} progress not sent; the server has not accepted this game.");
+                Log.Debug(
+                    $"Co-op: {method} progress not sent; the server has not accepted this game."
+                );
                 return;
             }
 
@@ -206,8 +213,18 @@ namespace Retinues.Compatibility.Coop
                 var item = WItem.Get(parts[0]);
                 if (
                     item == null
-                    || !int.TryParse(parts[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out var progress)
-                    || !int.TryParse(parts[2], NumberStyles.Integer, CultureInfo.InvariantCulture, out var stock)
+                    || !int.TryParse(
+                        parts[1],
+                        NumberStyles.Integer,
+                        CultureInfo.InvariantCulture,
+                        out var progress
+                    )
+                    || !int.TryParse(
+                        parts[2],
+                        NumberStyles.Integer,
+                        CultureInfo.InvariantCulture,
+                        out var stock
+                    )
                 )
                     continue;
 
@@ -235,7 +252,9 @@ namespace Retinues.Compatibility.Coop
                 Reported.Remove(item.StringId);
 
             _applied = true;
-            Log.Debug($"Co-op: loaded {listed.Count} item(s) with unlocks or stock from the server.");
+            Log.Debug(
+                $"Co-op: loaded {listed.Count} item(s) with unlocks or stock from the server."
+            );
         }
 
         /// <summary>Sets an item's progress and stock; true if that unlocked it.</summary>

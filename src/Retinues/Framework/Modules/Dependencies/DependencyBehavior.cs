@@ -16,6 +16,12 @@ namespace Retinues.Framework.Modules.Dependencies
     public class DependencyBehavior : BaseCampaignBehavior
     {
         /// <summary>
+        /// Checks this game's own modules, so a co-op player is told about their missing or
+        /// wrong-version dependencies too.
+        /// </summary>
+        public override bool RunsOnCoopClient => true;
+
+        /// <summary>
         /// Called when a game load is finished.
         /// </summary>
         protected override void OnGameLoadFinished()
@@ -94,7 +100,8 @@ namespace Retinues.Framework.Modules.Dependencies
 
             Log.Error(errorText.ToString());
 
-            if (!showPopup)
+            // The co-op server has no screen: a pop-up there would never be answered.
+            if (!showPopup || Compatibility.Coop.CoopState.IsServerProcess)
                 return;
 
             ShowWarningPopup(summary);

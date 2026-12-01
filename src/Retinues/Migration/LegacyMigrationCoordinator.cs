@@ -582,7 +582,9 @@ namespace Retinues.Migration
                 foreach (var t in FlattenFaction(_faction.KingdomTroops))
                     yield return t;
 
-            foreach (var list in new[] { _faction.ClanTroopsByFaction, _faction.KingdomTroopsByFaction })
+            foreach (
+                var list in new[] { _faction.ClanTroopsByFaction, _faction.KingdomTroopsByFaction }
+            )
                 if (list != null)
                     foreach (var f in list)
                         if (f != null)
