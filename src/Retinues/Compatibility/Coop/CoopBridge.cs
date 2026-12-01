@@ -19,9 +19,9 @@ namespace Retinues.Compatibility.Coop
         /// <summary>
         /// Goes up whenever a message or payload changes shape; both sides must agree. 1.x forks used 1 to 5; 2.0
         /// payloads (editor actions by name, wrapper XML snapshots) start at 6. 7: item unlocks and stocks. 8: the shared skill pool. 9: notices for one player. 10: troop snapshots
-        /// hold only what changed.
+        /// hold only what changed. 11: doctrines per player clan.
         /// </summary>
-        public const int ProtocolVersion = 10;
+        public const int ProtocolVersion = 11;
 
         // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ //
         //                     Adapter-filled                     //
@@ -55,6 +55,7 @@ namespace Retinues.Compatibility.Coop
             CoopSnapshots.Reset();
             CoopItems.Reset();
             CoopPool.Reset();
+            CoopDoctrines.Reset();
             try
             {
                 Ended?.Invoke();
@@ -223,10 +224,11 @@ namespace Retinues.Compatibility.Coop
             var all = CoopSnapshots.ForJoin();
             all.Add((CoopItems.Key, CoopItems.ForJoin()));
             all.Add((CoopPool.Key, CoopPool.ForJoin()));
+            all.Add((CoopDoctrines.Key, CoopDoctrines.ForJoin()));
             return all;
         }
 
-        /// <summary>Client: the server sent a faction's troops, the items' unlocks and stocks, the shared skill pool, a notice, or the settings.</summary>
+        /// <summary>Client: the server sent a faction's troops, the items' unlocks and stocks, the shared skill pool, doctrines, a notice, or the settings.</summary>
         public static void ApplySnapshot(string factionId, string payload)
         {
             if (factionId == SettingsKey)
@@ -240,6 +242,8 @@ namespace Retinues.Compatibility.Coop
                 CoopItems.Apply(payload);
             else if (factionId == CoopPool.Key)
                 CoopPool.Apply(payload);
+            else if (factionId == CoopDoctrines.Key)
+                CoopDoctrines.Apply(payload);
             else if (factionId == CoopNotices.Key)
                 CoopNotices.Apply(payload);
             else
@@ -253,6 +257,7 @@ namespace Retinues.Compatibility.Coop
             CoopSnapshots.ClientTick();
             CoopItems.Tick();
             CoopPool.Tick();
+            CoopDoctrines.Tick();
             SettingsTick();
         }
 

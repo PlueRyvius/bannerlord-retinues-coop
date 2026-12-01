@@ -55,6 +55,14 @@ namespace Retinues.Framework.Behaviors
             !RunsOnCoopClient && Compatibility.Coop.CoopState.IsClient;
 
         /// <summary>
+        /// If true, the daily tick runs once for each human player (as that player, see
+        /// <see cref="Domain.Player.ActAs"/>) when there are several, so a handler that checks
+        /// "the player's" party, clan or troops does so for each of them. With one player (single
+        /// player) it runs once, as always.
+        /// </summary>
+        protected virtual bool DailyTickPerPlayer => false;
+
+        /// <summary>
         /// Register behavior events and custom events.
         /// </summary>
         public sealed override void RegisterEvents()
@@ -280,7 +288,15 @@ namespace Retinues.Framework.Behaviors
             if (IsOverridden(nameof(OnDailyTick)))
                 CampaignEvents.DailyTickEvent.AddNonSerializedListener(
                     this,
-                    () => SafeInvoke(OnDailyTick)
+                    () =>
+                    {
+                        if (DailyTickPerPlayer && Domain.TroopOwners.IsMultiplayer)
+                            foreach (var hero in Domain.TroopOwners.PlayerHeroes)
+                                using (Domain.Player.ActAs(hero))
+                                    SafeInvoke(OnDailyTick);
+                        else
+                            SafeInvoke(OnDailyTick);
+                    }
                 );
 
             if (IsOverridden(nameof(OnDailyTickSettlement)))

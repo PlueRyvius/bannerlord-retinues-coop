@@ -139,6 +139,8 @@ namespace Retinues.Behaviors.Doctrines
 
             foreach (var feat in _feats.Values)
                 feat?.ForceSet(0);
+
+            DoctrineStates.Clear();
         }
 
         // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ //

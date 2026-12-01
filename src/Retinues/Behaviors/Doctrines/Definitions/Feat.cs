@@ -38,10 +38,26 @@ namespace Retinues.Behaviors.Doctrines.Definitions
         public bool Repeatable { get; } = repeatable;
         public int Target { get; } = target;
 
-        int _progress = 0;
+        // This game's own clan; other player clans live in DoctrineStates (co-op, on the server).
+        int _ownProgress = 0;
+
+        int RawProgress
+        {
+            get =>
+                DoctrineStates.Acting is { } s
+                    ? DoctrineStates.Get(s.FeatProgress, Id)
+                    : _ownProgress;
+            set
+            {
+                if (DoctrineStates.Acting is { } s)
+                    s.FeatProgress[Id] = value;
+                else
+                    _ownProgress = value;
+            }
+        }
         public int Progress
         {
-            get => _progress;
+            get => RawProgress;
             set
             {
                 // Only accept progress while the doctrine is actively being worked toward.
@@ -51,15 +67,15 @@ namespace Retinues.Behaviors.Doctrines.Definitions
                 // Non-repeatable feats stop once completed. Repeatable feats keep cycling — this also
                 // lets a feat that an older build parked at >= Target (without crediting worth) recover
                 // on its next completion instead of being permanently stuck as "Completed".
-                if (!Repeatable && _progress >= Target)
+                if (!Repeatable && RawProgress >= Target)
                     return;
 
                 if (value < 0)
                     value = 0;
 
-                _progress = value;
+                RawProgress = value;
 
-                if (_progress >= Target)
+                if (RawProgress >= Target)
                 {
                     int completions = 0;
                     if (Repeatable)
@@ -67,16 +83,16 @@ namespace Retinues.Behaviors.Doctrines.Definitions
                         // ">=" so reaching exactly Target counts as one completion. With ">" a
                         // Target=1 repeatable feat would reach 1 but never count (1 > 1 is false),
                         // awarding 0 doctrine progress.
-                        while (_progress >= Target)
+                        while (RawProgress >= Target)
                         {
-                            _progress -= Target;
+                            RawProgress -= Target;
                             completions++;
                         }
                     }
                     else
                     {
                         completions = 1;
-                        _progress = Target;
+                        RawProgress = Target;
                     }
 
                     // First input: signal behavior.
@@ -101,7 +117,7 @@ namespace Retinues.Behaviors.Doctrines.Definitions
         /// Forcibly sets the progress to a specific value, bypassing state checks.
         /// Used for loading saved data.
         /// </summary>
-        public void ForceSet(int value) => _progress = value;
+        public void ForceSet(int value) => RawProgress = value;
 
         /* ━━━━━━━━━ State ━━━━━━━━ */
 
