@@ -55,7 +55,10 @@ namespace Retinues.Compatibility.Coop
 
             // Server: players hire their own troops from volunteers.
             if (CoopState.IsServer)
+            {
                 CoopRecruits.EnsurePatched();
+                CoopFeats.EnsurePatched();
+            }
 
             if (_sessionTick != null)
             {

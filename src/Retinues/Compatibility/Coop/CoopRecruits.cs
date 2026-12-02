@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using HarmonyLib;
 using Retinues.Behaviors.Volunteers;
@@ -6,6 +7,7 @@ using Retinues.Domain;
 using Retinues.Domain.Settlements.Wrappers;
 using Retinues.Framework.Runtime;
 using Retinues.Utilities;
+using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Party;
 
 namespace Retinues.Compatibility.Coop
@@ -59,12 +61,28 @@ namespace Retinues.Compatibility.Coop
             }
         }
 
-        private static void Before(object __instance, string mobilePartyId)
+        /// <summary>The hiring party and its roster before the hire, for recruit feats.</summary>
+        private sealed class Hire
         {
+            public Hero Hero;
+            public MobileParty Party;
+            public Dictionary<CharacterObject, int> Before;
+        }
+
+        private static void Before(object __instance, string mobilePartyId, out Hire __state)
+        {
+            __state = null;
             try
             {
                 var party = Find(__instance, mobilePartyId);
                 var hero = TroopOwners.PlayerOf(party);
+                if (hero != null && party != null && CoopFeats.Active)
+                    __state = new Hire
+                    {
+                        Hero = hero,
+                        Party = party,
+                        Before = Counts(party),
+                    };
                 var settlement = WSettlement.Get(party?.CurrentSettlement);
                 if (hero == null || settlement == null)
                 {
@@ -83,10 +101,40 @@ namespace Retinues.Compatibility.Coop
             }
         }
 
-        private static Exception After(Exception __exception)
+        private static Exception After(Exception __exception, Hire __state)
         {
             PlayerVolunteerSwapState.RestoreIfActive();
+            try
+            {
+                if (__exception == null && __state != null)
+                    foreach (var kv in Counts(__state.Party))
+                    {
+                        __state.Before.TryGetValue(kv.Key, out var had);
+                        if (kv.Value > had)
+                            CoopFeats.Recruited(__state.Hero, kv.Key, kv.Value - had);
+                    }
+            }
+            catch (Exception e)
+            {
+                Log.Exception(e, "Co-op: recruit feats failed.");
+            }
             return __exception;
+        }
+
+        private static Dictionary<CharacterObject, int> Counts(MobileParty party)
+        {
+            var counts = new Dictionary<CharacterObject, int>();
+            var roster = party?.MemberRoster;
+            if (roster == null)
+                return counts;
+            for (int i = 0; i < roster.Count; i++)
+            {
+                var e = roster.GetElementCopyAtIndex(i);
+                if (e.Character != null && !e.Character.IsHero)
+                    counts[e.Character] =
+                        (counts.TryGetValue(e.Character, out var n) ? n : 0) + e.Number;
+            }
+            return counts;
         }
 
         // Coop names parties by its own ids (the player's party is "MobileParty_Player"), so the

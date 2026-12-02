@@ -13,8 +13,10 @@ namespace Retinues.Compatibility.Coop
     /// Doctrines and feats in co-op: one set per player clan. The server holds them: a player's
     /// feats progress there, and the server acquires a doctrine when it runs that player's edit.
     /// It sends every player clan's state to players' games when they join and within a second
-    /// of a change, under the snapshot key <see cref="Key"/>, and a player's game takes its own
-    /// clan's lines, so its doctrines page and the effects it applies match the server.
+    /// of a change, under the snapshot key <see cref="Key"/>. A player's game takes its own clan's
+    /// lines as its own doctrines (its doctrines page), and keeps the other clans' too: a battle is
+    /// fought on one player's game for every player in it, so effects there use each troop's
+    /// own clan's doctrines (<see cref="Behaviors.Doctrines.Definitions.Doctrine.IsAcquiredFor"/>).
     /// Lines: "clanId|a|doctrineId" (acquired), "clanId|d|doctrineId|progress",
     /// "clanId|f|featId|progress".
     /// </summary>
@@ -71,11 +73,38 @@ namespace Retinues.Compatibility.Coop
             var acquired = new HashSet<string>(StringComparer.Ordinal);
             var doctrines = new Dictionary<string, int>(StringComparer.Ordinal);
             var feats = new Dictionary<string, int>(StringComparer.Ordinal);
+            var others = new Dictionary<
+                string,
+                (HashSet<string> A, Dictionary<string, int> D, Dictionary<string, int> F)
+            >(StringComparer.Ordinal);
             foreach (var line in (payload ?? "").Split('\n'))
             {
                 var f = line.Split('|');
-                if (f.Length < 3 || f[0] != clanId)
+                if (f.Length < 3 || string.IsNullOrEmpty(f[0]))
                     continue;
+
+                if (f[0] != clanId)
+                {
+                    if (!others.TryGetValue(f[0], out var o))
+                        others[f[0]] = o = (
+                            new HashSet<string>(StringComparer.Ordinal),
+                            new Dictionary<string, int>(StringComparer.Ordinal),
+                            new Dictionary<string, int>(StringComparer.Ordinal)
+                        );
+                    int.TryParse(
+                        f.Length > 3 ? f[3] : "0",
+                        NumberStyles.Integer,
+                        CultureInfo.InvariantCulture,
+                        out var v
+                    );
+                    if (f[1] == "a")
+                        o.A.Add(f[2]);
+                    else if (f[1] == "d")
+                        o.D[f[2]] = v;
+                    else if (f[1] == "f")
+                        o.F[f[2]] = v;
+                    continue;
+                }
 
                 int.TryParse(
                     f.Length > 3 ? f[3] : "0",
@@ -90,6 +119,10 @@ namespace Retinues.Compatibility.Coop
                 else if (f[1] == "f")
                     feats[f[2]] = value;
             }
+
+            DoctrineStates.Clear();
+            foreach (var kv in others)
+                DoctrineStates.Set(kv.Key, kv.Value.A, kv.Value.D, kv.Value.F);
 
             // Not acting for anyone, so these write this game's own clan.
             foreach (var doctrine in DoctrinesRegistry.GetDoctrines())

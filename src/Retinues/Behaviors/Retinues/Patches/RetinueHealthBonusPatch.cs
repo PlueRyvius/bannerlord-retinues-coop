@@ -60,8 +60,15 @@ namespace Retinues.Behaviors.Retinues.Patches
             // applies only to the player's team. Troop identity alone is insufficient
             // because enemies can field captured or shared retinue troop types.
             // Mission.PlayerTeam also works before the main agent has spawned.
-            if (DoctrineCatalog.Indomitable?.IsAcquired == true
-                && playerTeam != null && team == playerTeam)
+            if (
+                (
+                    Domain.TroopOwners.IsMultiplayer
+                        ? DoctrineCatalog.Indomitable?.IsAcquiredFor(troop) == true
+                        : DoctrineCatalog.Indomitable?.IsAcquired == true
+                )
+                && playerTeam != null
+                && team == playerTeam
+            )
                 bonus += (int)Math.Round(baseHealth * 0.1, MidpointRounding.AwayFromZero);
             return bonus;
         }

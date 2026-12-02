@@ -49,6 +49,23 @@ namespace Retinues.Behaviors.Doctrines
         internal static int Get(Dictionary<string, int> map, string id) =>
             map.TryGetValue(id, out var v) ? v : 0;
 
+        /// <summary>Replaces another clan's state (a co-op player's game, from the server).</summary>
+        internal static void Set(
+            string clanId,
+            HashSet<string> acquired,
+            Dictionary<string, int> doctrines,
+            Dictionary<string, int> feats
+        )
+        {
+            var state = new ClanState();
+            state.Acquired.UnionWith(acquired);
+            foreach (var kv in doctrines)
+                state.DoctrineProgress[kv.Key] = kv.Value;
+            foreach (var kv in feats)
+                state.FeatProgress[kv.Key] = kv.Value;
+            Clans[clanId] = state;
+        }
+
         /// <summary>Forgets every other clan's state (a new or loaded campaign).</summary>
         internal static void Clear() => Clans.Clear();
 
