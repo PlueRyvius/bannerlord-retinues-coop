@@ -100,9 +100,10 @@ import/export.
   are per player clan (`Player.ActAs` for each of `TroopOwners.PlayerHeroes`). A joining player's clan gets its default
   retinue when the player first asks for troops. Progress keys stay bare culture ids for the main hero's clan, so
   single-player saves are unchanged. Quests don't count in co-op yet (the server doesn't know which player a quest
-  was for). Still to do: conversion into retinues runs in the party screen on the player's game, and Coop replays
-  upgrades on the server, where the injected retinue targets don't exist (to check in game: Coop applies the party
-  screen's roster changes, not the upgrade itself, so this may already work). Progress messages and the new retinue
+  was for). Conversion into retinues works in co-op (tested 2026-12-01): it runs in the party screen on the
+  player's game, and the server applies it as an upgrade (`SkillLevelingManager.OnUpgradeTroops`), with the
+  retinue as the target; the harness's feats suite converts troops and sees Raise the Vanguard count on both sides.
+  Progress messages and the new retinue
   pop-up reach the player whose clan earned them (`Compatibility/Coop/CoopNotices`, snapshot key `retinues:notice`,
   shown in the player's own language; protocol 9). 2.0 has no auto-join or rank-up of its own.
 - **Unlocks and stocks. Done (2026-11-30).** They stay global. `Compatibility/Coop/CoopItems` sends every item with
@@ -165,10 +166,15 @@ ModderLords' in-game harness on EtherCat:
 Retinues steps (`ModderLords.Tests.Retinues`) call the 1.x API (`WFaction`, managers) and need rewriting for 2.0
 (`WClan`, `ControllerAction`s).
 
-## Status (2026-11-29)
+## Status (2026-12-02)
 
-Steps 1 to 3 are written and build (Debug and Release, BL15, against Coop 0.1.8). **None of it has run in a game
-yet.**
+Steps 1 to 4 run in game. ModderLords' harness runs every Retinues suite on EtherCat, against Coop 0.1.8 (one
+server and one player) and in single player, and they pass: edits, refused edits, paste, settings, recruits,
+retinues, unlocks and stocks, the skill pool, doctrines, feats, library import, mounts and the snapshot cost.
+Coop runs need a Release build: a Debug build of Retinues fails to load on the Coop dedicated server. Not yet
+tested: two players at once (each player has only been tested against the server's own clan).
+
+Written 2026-11-29, before any of it ran:
 
 - **Step 1, done:** `src/Retinues.Coop` (messages, handlers, protocol 6), `Compatibility/Coop/{CoopState,
   CoopModule,CoopBridge}`, hooks in `SubModule`, `build.sh` and the solution.
@@ -189,9 +195,15 @@ yet.**
    Equipment rosters too: Coop also syncs a troop's `_equipmentRoster` field and creates the server's new rosters on
    players' games without their list. `WCharacter.EquipmentRoster` follows a swapped roster and moves the troop's
    equipment onto it, and `CoopRosterPatch` gives a list-less roster an empty list before the game reads it.
-2. **Local side effects the snapshot doesn't undo:** gold and influence (Coop syncs them from the server, so they
-   correct once the server's value changes), `WItem` stocks and unlocks, the shared skill pool. These only drift
-   when the server refuses an edit the player's game allowed.
+2. **Local side effects of a refused edit. Fixed (2026-12-02).** The player's game runs an edit before the server
+   does, so an edit the server refuses could leave its local costs behind. After a refusal the player's game asks
+   for every faction whole (protocol 10), and that reply also carries item stocks and unlocks (whole: an item the
+   server doesn't list is set to nothing), every clan's skill pool and every clan's doctrines, so those come back.
+   Gold and influence did not: Coop sends them only when the server's value changes, so a refused edit's charge
+   stayed until the next change there (and Coop logged "Client updated managed Hero.Gold"). Now a player's game
+   never changes gold or influence itself (`Player.ChangeGold`, `ChangeInfluence`); the server charges the edit
+   and Coop brings the result. Retinue rank-up charged `Hero.MainHero`, which on the server is the server's own
+   hero; it now charges the player whose edit runs (`Player`).
 3. **Paste. Fixed (2026-11-30).** The player's game sends its clipboard in the paste action's argument place, and
    the server uses it for that action only (`ClipboardController.UseClipboard`). In game a pasted set reaches the
    server.
@@ -203,9 +215,10 @@ yet.**
    map-bar hotkeys if any go through campaign events) are now skipped there. Mark them `RunsOnCoopClient`
    once testing shows which ones. Reviewed 2026-11-30: `DependencyBehavior` runs there now (it only checks this
    game's modules and warns), and the item unlock notifier and kills already did. Custom events (crafting, option
-   changes) were never skipped. The rest change campaign state, which is the server's.
+   changes) were never skipped. The rest change campaign state, which is the server's. As of 2026-12-02 no Coop
+   suite has shown a player's game missing one; none is marked yet.
 6. **Stale attributes on reused stubs:** a stub freed and then reused keeps on the player's game any attribute
-   the server's copy doesn't serialize.
+   the server's copy doesn't serialize. Not tested in game yet (no suite frees a troop and reuses its stub).
 7. **Formatting. Done for coop-2.0 (2026-11-30).** Upstream pins no csharpier version and isn't fully formatted by
    any (1.4.2, 1.0.3 and 0.30.6 each reformat 135 to 156 of its 544 files), so the port uses 0.30.6, the closest.
    Our new files are formatted whole; in upstream files we edited, only our own lines are, so upstream's code keeps
@@ -233,10 +246,6 @@ yet.**
 
 ### What's next
 
-1. Build with `-p:DeployToGame=true` (or `build.sh`) into a test game, and run the harness on EtherCat. First
-   rewrite the harness's Retinues steps (`D:\Modderlords\src\ModderLords.Tests.Retinues`) for 2.0: `WClan` in
-   place of `WFaction`, and drive edits through `ControllerActions.Find(name).Execute(arg)` with an `EditorState`
-   (that is also how the server runs them).
-2. Fix what that shows, starting with gaps 1, 4 and 5.
-3. Step 4 items in order: recruitment, retinues, unlocks and stocks, settings, the off-with-a-message list,
-   confirm pop-ups, strings, the README section.
+1. Presets in co-op (they rewrite every setting, which in co-op are every player's rules): Andy's call.
+2. Two players at once: a harness suite with one server and two players' games.
+3. Gap 6, once a suite frees and reuses a stub.
