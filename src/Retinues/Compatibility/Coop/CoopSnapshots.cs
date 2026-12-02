@@ -294,7 +294,11 @@ namespace Retinues.Compatibility.Coop
             if (!string.IsNullOrEmpty(factionXml))
                 ServerXml[key] = factionXml;
 
-            var changed = false;
+            // A troop that shares its skills with another (see CoopSkillContainers) would take
+            // that troop's skills when it is applied after this one: separate them first.
+            var separated = CoopSkillContainers.Separate(ids.Select(WCharacter.Get));
+
+            var changed = separated > 0;
             var used = new HashSet<string>(StringComparer.Ordinal);
             foreach (var id in ids)
             {

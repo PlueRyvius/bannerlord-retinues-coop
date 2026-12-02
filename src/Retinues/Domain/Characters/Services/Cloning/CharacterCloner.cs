@@ -245,7 +245,7 @@ namespace Retinues.Domain.Characters.Services.Cloning
         /// <summary>
         /// Detach the skills container from the character.
         /// </summary>
-        private static void DetachSkillsContainer(WCharacter wc)
+        internal static void DetachSkillsContainer(WCharacter wc)
         {
             if (wc == null)
                 return;
