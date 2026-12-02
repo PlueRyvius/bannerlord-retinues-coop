@@ -55,7 +55,8 @@ namespace Retinues.Compatibility.Coop
         private const string ImportAction = "ImportLibraryItem";
 
         /// <summary>
-        /// Off in co-op: the server's settings win, and a purge would wipe every player's troops.
+        /// Off in co-op: presets are the host's (applied on the server), and a purge would wipe
+        /// every player's troops.
         /// (Acquiring a doctrine and a library import are relayed: each player clan has its own
         /// doctrines, and an import is checked and charged on the server.)
         /// </summary>
@@ -66,6 +67,15 @@ namespace Retinues.Compatibility.Coop
             "ApplyRealisticPreset",
             "CustomPreset",
             "PurgeAll",
+        };
+
+        /// <summary>The settings presets: in co-op the host applies them on the server.</summary>
+        private static readonly HashSet<string> Presets = new(StringComparer.Ordinal)
+        {
+            "ApplyDefaultPreset",
+            "ApplyFreeformPreset",
+            "ApplyRealisticPreset",
+            "CustomPreset",
         };
 
         /// <summary>
@@ -104,7 +114,15 @@ namespace Retinues.Compatibility.Coop
                 if (Off.Contains(action.Name))
                 {
                     CoopBridge.Notify(
-                        L.S("coop_action_off", "This is off in co-op; the server's settings apply.")
+                        Presets.Contains(action.Name)
+                            ? L.S(
+                                "coop_presets_host",
+                                "In co-op the host sets the rules: presets are applied on the server, from the host's launcher."
+                            )
+                            : L.S(
+                                "coop_action_off",
+                                "This is off in co-op; the server's settings apply."
+                            )
                     );
                     return false;
                 }

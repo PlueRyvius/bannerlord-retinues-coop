@@ -374,6 +374,9 @@
       id="ret_coop_own_troops_only"
       text="In co-op you can edit only your clan&apos;s troops, and your kingdom&apos;s as its ruler." />
     <string
+      id="ret_coop_presets_host"
+      text="In co-op the host sets the rules: presets are applied on the server, from the host&apos;s launcher." />
+    <string
       id="ret_coop_refused"
       text="The server&apos;s Retinues does not match this game&apos;s; troop edits are off. Install the same Retinues as the server." />
     <string

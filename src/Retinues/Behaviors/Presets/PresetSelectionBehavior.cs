@@ -68,6 +68,16 @@ namespace Retinues.Behaviors.Presets
             if (_presetSelected || _promptRequested)
                 return;
 
+            // A co-op dedicated server has nobody to answer the prompt, and the troop unlocks wait
+            // for it. Its host already chose the settings (and applies presets from the host's
+            // tools, see Settings.HostPresets), so it keeps them.
+            if (Compatibility.Coop.CoopState.IsServerProcess)
+            {
+                Log.Info("PresetSelectionBehavior: co-op server, keeping the host's settings.");
+                KeepCurrentSettings();
+                return;
+            }
+
             try
             {
                 var choices = new List<(TextObject, Action)>
