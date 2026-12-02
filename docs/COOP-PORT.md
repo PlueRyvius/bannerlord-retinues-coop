@@ -253,6 +253,5 @@ Written 2026-11-29, before any of it ran:
 
 ### What's next
 
-1. Presets in co-op (they rewrite every setting, which in co-op are every player's rules): Andy's call.
-2. Two players at once: a harness suite with one server and two players' games.
-3. Gap 6, once a suite frees and reuses a stub.
+1. Two players at once: a harness suite with one server and two players' games.
+2. Gap 6, once a suite frees and reuses a stub.
