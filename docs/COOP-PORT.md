@@ -83,7 +83,7 @@ import/export.
   for that faction and troop, and runs the named action inside `Player.ActAs(hero)`, replaying the answers. The
   action's own conditions decide whether it runs, and batch input comes from the relayed modifiers.
 - A table of actions: relayed (edits), local (selection, preview, clipboard copy, statistics, export, the troop
-  library) or off (presets, purge, library import).
+  library) or off (presets, purge).
 - Snapshots: after an edit, and when a player joins, the server sends each owner faction's `SerializeAll()` with its
   troops' `SerializeAll()`. The player's game deserializes them, releases stubs the faction no longer uses,
   invalidates the troop caches, and fires the editor's `UIEvent.Faction` and `UIEvent.Character`.
@@ -121,7 +121,16 @@ import/export.
   `Compatibility/Coop/CoopPool` sends every player clan's pool to players' games (snapshot key `retinues:pool`, one
   `clanId=points` line each, at join and within a second of a change). Protocol 11.
 - **Settings. Done (2026-11-30):** see gap 4 below.
-- **Off in co-op v1, with a message:** presets, purge, library import and export.
+- **Off in co-op v1, with a message:** presets, purge.
+- **Library import (2026-12-01, Andy's call: limits and costs).** The player picks the file and target as in single
+  player; the file's contents travel in the action's argument place, and the server imports them as that player
+  from a temporary file. With several players `Editor/MVC/Pages/Library/Services/ImportRules` then checks every troop
+  the import changed against the editor's limits (skill caps and totals, item unlocks, tiers, skills, civilian sets,
+  weight and value) and charges what the editor would for the difference from the troop it replaced: a skill point
+  per raised level (a point back per lowered one) when points must be earned, and gold for items beyond what the
+  roster had, after stock. A troop over a limit, or a cost the player can't pay, undoes the whole import, and the
+  server sends the reason back. Export stays local (it writes this game's own library). Single player is unchanged:
+  imports bypass the rules there, as the confirmation says.
 - **Doctrines and feats per player clan (2026-12-01, Andy's call).** `Doctrine` and `Feat` read and write the acting
   player's clan (`Behaviors/Doctrines/DoctrineStates`); this game's own clan keeps the old fields and save keys, so
   single player is unchanged, and other clans are saved under `ret_doctrineClans`. Acquiring is relayed: the server

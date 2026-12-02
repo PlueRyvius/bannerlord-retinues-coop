@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Reflection;
 using Retinues.Behaviors.Doctrines.Definitions;
@@ -11,6 +12,7 @@ using Retinues.Domain.Factions;
 using Retinues.Domain.Factions.Wrappers;
 using Retinues.Editor;
 using Retinues.Editor.MVC.Pages.Equipment.Controllers;
+using Retinues.Editor.MVC.Pages.Library.Services;
 using Retinues.Editor.MVC.Shared.Controllers;
 using Retinues.Editor.MVC.Shared.Controllers.Helpers;
 using Retinues.Framework.Runtime;
@@ -46,9 +48,16 @@ namespace Retinues.Compatibility.Coop
         private const string PasteAction = "PasteEquipment";
 
         /// <summary>
-        /// Off in co-op: the server's settings win, a purge would wipe every player's troops, and
-        /// a library import applies a file that only this game has. (Acquiring a doctrine is
-        /// relayed: each player clan has its own doctrines.)
+        /// Imports a file from this game's troop library, which the server doesn't have: the
+        /// file's contents go in the argument's place, and the server imports them as that player,
+        /// then checks and charges them (<see cref="ImportRules"/>).
+        /// </summary>
+        private const string ImportAction = "ImportLibraryItem";
+
+        /// <summary>
+        /// Off in co-op: the server's settings win, and a purge would wipe every player's troops.
+        /// (Acquiring a doctrine and a library import are relayed: each player clan has its own
+        /// doctrines, and an import is checked and charged on the server.)
         /// </summary>
         private static readonly HashSet<string> Off = new(StringComparer.Ordinal)
         {
@@ -57,7 +66,6 @@ namespace Retinues.Compatibility.Coop
             "ApplyRealisticPreset",
             "CustomPreset",
             "PurgeAll",
-            "ImportLibraryItem",
         };
 
         /// <summary>
@@ -124,7 +132,13 @@ namespace Retinues.Compatibility.Coop
                     return false;
                 }
 
-                if (!TryEncode(arg, out var encoded))
+                string encoded;
+                if (action.Name == ImportAction)
+                {
+                    if (!TryReadImport(arg as ExportLibrary.Entry, out encoded))
+                        return false;
+                }
+                else if (!TryEncode(arg, out encoded))
                 {
                     Log.Warning($"Co-op: cannot send '{action.Name}' ({arg?.GetType().Name}).");
                     return false;
@@ -255,8 +269,16 @@ namespace Retinues.Compatibility.Coop
                 var isPaste = name == PasteAction;
                 using var clipboard = isPaste ? ClipboardController.UseClipboard(a[6]) : null;
 
-                object arg = true;
-                if (!isPaste && !TryDecode(action.ArgType, a[6], out arg))
+                var isImport = name == ImportAction;
+                using var import = isImport ? ImportFile.From(a[6]) : null;
+
+                object arg = isImport ? import.Entry : true;
+                if (isImport && arg == null)
+                    return (
+                        false,
+                        L.S("coop_import_unreadable", "The server could not read that import.")
+                    );
+                if (!isPaste && !isImport && !TryDecode(action.ArgType, a[6], out arg))
                     return (
                         false,
                         L.S("coop_edit_unreadable", "The server could not read that edit.")
@@ -271,6 +293,10 @@ namespace Retinues.Compatibility.Coop
                 using (Inquiries.Replay(a.Skip(AnswersStart)))
                     ok = action.Execute(arg);
 
+                var refused = isImport ? ImportRules.TakeRefusal() : null;
+                if (refused != null)
+                    return (false, refused.ToString());
+
                 if (!ok)
                     return (false, L.S("coop_edit_not_made", "The server did not make that edit."));
             }
@@ -282,6 +308,60 @@ namespace Retinues.Compatibility.Coop
         // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ //
         //                        Arguments                       //
         // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ //
+
+        /// <summary>Player's game: the contents of the library file an import uses.</summary>
+        private static bool TryReadImport(ExportLibrary.Entry entry, out string text)
+        {
+            text = null;
+            try
+            {
+                if (entry == null || !File.Exists(entry.FilePath))
+                    return false;
+                text = File.ReadAllText(entry.FilePath);
+                return true;
+            }
+            catch (Exception e)
+            {
+                Log.Warning("Co-op: cannot read the import file: " + e.Message);
+                return false;
+            }
+        }
+
+        /// <summary>Server: a player's import file, written to a temporary file while it runs.</summary>
+        private sealed class ImportFile : IDisposable
+        {
+            public ExportLibrary.Entry Entry { get; private set; }
+            private string _path;
+
+            public static ImportFile From(string contents)
+            {
+                var file = new ImportFile();
+                try
+                {
+                    var dir = Path.Combine(Path.GetTempPath(), "RetinuesCoopImports");
+                    Directory.CreateDirectory(dir);
+                    file._path = Path.Combine(dir, Guid.NewGuid().ToString("N") + ".xml");
+                    File.WriteAllText(file._path, contents ?? "");
+                    if (ExportLibrary.TryRead(file._path, out var entry))
+                        file.Entry = entry;
+                }
+                catch (Exception e)
+                {
+                    Log.Warning("Co-op: cannot stage a player's import: " + e.Message);
+                }
+                return file;
+            }
+
+            public void Dispose()
+            {
+                try
+                {
+                    if (_path != null && File.Exists(_path))
+                        File.Delete(_path);
+                }
+                catch (Exception) { }
+            }
+        }
 
         private static bool TryEncode(object arg, out string text)
         {
