@@ -203,10 +203,16 @@ namespace Retinues.Compatibility.Coop
             if (!Battles.TryGetValue(mapEvent, out var battle))
                 battle = null;
 
-            foreach (var party in PartiesOf(mapEvent))
+            // Coop starts the server's map event with the player's party alone and adds the other
+            // side afterwards, so each join retakes the start until the fighting begins (single
+            // player likewise reruns the start checks as parties join, and takes its snapshot when
+            // the mission starts, with everyone in).
+            foreach (var party in PartiesOf(mapEvent).ToList())
             {
                 var hero = TroopOwners.PlayerOf(party?.MobileParty);
-                if (hero == null || (battle != null && battle.Starts.ContainsKey(hero)))
+                if (hero == null)
+                    continue;
+                if (battle != null && battle.Starts.ContainsKey(hero) && battle.Hits.Count > 0)
                     continue;
 
                 battle ??= Battles[mapEvent] = new Battle();
