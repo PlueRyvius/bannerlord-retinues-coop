@@ -10,6 +10,7 @@ using Retinues.Exports;
 using Retinues.Interface.Services;
 using Retinues.Utilities;
 using TaleWorlds.Core;
+using TaleWorlds.Localization;
 
 namespace Retinues.Editor.MVC.Pages.Library.Controllers
 {
@@ -277,7 +278,14 @@ namespace Retinues.Editor.MVC.Pages.Library.Controllers
         {
             var isPlayerMode = EditorState.Instance.Mode == EditorMode.Player;
 
-            var desc = L.T(
+            var desc = ImportRules.Enforced
+                ? L.T(
+                        "library_import_confirm_desc_replace_troop_coop",
+                        "{TARGET} in {FACTION} will be replaced with the imported troop.\n\nIn co-op the imported troop must keep to the editor's rules, and costs the skill points and gold the editor would charge.\n\nContinue?"
+                    )
+                    .SetTextVariable("TARGET", target?.Name ?? "Unknown")
+                    .SetTextVariable("FACTION", faction?.Name ?? "Unknown")
+                : L.T(
                     isPlayerMode
                         ? "library_import_confirm_desc_replace_troop_player"
                         : "library_import_confirm_desc_replace_troop",
@@ -293,7 +301,20 @@ namespace Retinues.Editor.MVC.Pages.Library.Controllers
                 description: desc,
                 onConfirm: () =>
                 {
-                    if (!CharacterImporter.TryApplyCharacterExport(target, entry, out var applyErr))
+                    string applyErr = null;
+                    TextObject refused = null;
+                    var applied = ImportRules.Run(
+                        faction,
+                        () =>
+                            CharacterImporter.TryApplyCharacterExport(target, entry, out applyErr),
+                        out refused
+                    );
+                    if (refused != null)
+                    {
+                        ShowRefused(refused);
+                        return;
+                    }
+                    if (!applied)
                     {
                         Inquiries.Popup(
                             title: L.T("library_import_failed_title", "Import Failed"),
@@ -326,7 +347,13 @@ namespace Retinues.Editor.MVC.Pages.Library.Controllers
 
             var isPlayerMode = EditorState.Instance.Mode == EditorMode.Player;
 
-            var desc = L.T(
+            var desc = ImportRules.Enforced
+                ? L.T(
+                        "library_import_confirm_desc_faction_coop",
+                        "This will overwrite the {NAME} troops.\n\nAnything missing from the export will be left unchanged.\n\nIn co-op the imported troops must keep to the editor's rules, and cost the skill points and gold the editor would charge.\n\nContinue?"
+                    )
+                    .SetTextVariable("NAME", target.Name)
+                : L.T(
                     isPlayerMode
                         ? "library_import_confirm_desc_faction_final_single_player"
                         : "library_import_confirm_desc_faction_final_single",
@@ -351,7 +378,20 @@ namespace Retinues.Editor.MVC.Pages.Library.Controllers
             if (data == null || target == null)
                 return;
 
-            if (!FactionImporter.TryApplyFactionExport(target, data, out var report, out var err))
+            ImportReport report = null;
+            string err = null;
+            var applied = ImportRules.Run(
+                target,
+                () => FactionImporter.TryApplyFactionExport(target, data, out report, out err),
+                out var refused
+            );
+            if (refused != null)
+            {
+                ShowRefused(refused);
+                return;
+            }
+
+            if (!applied)
             {
                 Log.Warning(
                     $"Faction import apply failed for '{target.StringId}': {err ?? "unknown error"}"
@@ -385,6 +425,17 @@ namespace Retinues.Editor.MVC.Pages.Library.Controllers
                         "Imported {IMPORTED} troops. Skipped {SKIPPED} troops with no available destination. Check the faction's troop settings or import the section into its matching culture in the Global Editor. Details are in the log.")
                         .SetTextVariable("IMPORTED", report.ImportedTroops)
                         .SetTextVariable("SKIPPED", report.SkippedTroops));
+        }
+
+        /// <summary>An import that broke the editor's rules (co-op) and was undone.</summary>
+        private static void ShowRefused(TextObject reason)
+        {
+            RefreshUiAfterImport();
+            Inquiries.Popup(
+                title: L.T("library_import_refused_title", "Import Refused"),
+                description: L.T("library_import_refused_desc", "The import was undone: {REASON}")
+                    .SetTextVariable("REASON", reason)
+            );
         }
 
         /// <summary>

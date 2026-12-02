@@ -59,7 +59,7 @@ namespace Retinues.Editor.MVC.Pages.Library.Services
         /// <summary>
         /// Reads export metadata from a file path.
         /// </summary>
-        private static bool TryRead(string path, out Entry item)
+        internal static bool TryRead(string path, out Entry item)
         {
             item = null;
 

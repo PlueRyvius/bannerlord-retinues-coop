@@ -91,7 +91,8 @@ namespace Retinues.Behaviors.Doctrines.Feats
             // CombatBehavior retains the previous player battle information after mission end and this isn't replaced for simulated battles
             // without matching the map event every next autoresolve battle will count the previous battle progress again for feat progress until a new mission is opened.
             // if autoresolve is meant to contribute to feats, add MMapEvent snapshot for a MapEvent and feats progress by kills can use SkillLevelingManager.OnSimulationCombatKill
-            if (CombatBehavior.MapEvent != mapEvent)
+            // By reference: a MapEvent has no StringId, so MBase equality never matches.
+            if (!ReferenceEquals(CombatBehavior.MapEvent?.Base, mapEvent.Base))
                 return;
 
             var start = CombatBehavior.Snapshot;
