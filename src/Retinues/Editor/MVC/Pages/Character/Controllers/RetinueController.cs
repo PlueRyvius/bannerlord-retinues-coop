@@ -1,4 +1,5 @@
 using Retinues.Behaviors.Experience;
+using Retinues.Domain;
 using Retinues.Domain.Characters.Wrappers;
 using Retinues.Editor.Events;
 using Retinues.Editor.MVC.Shared.Controllers;
@@ -125,12 +126,12 @@ namespace Retinues.Editor.MVC.Pages.Character.Controllers
             if (c == null)
                 return false;
 
-            var hero = Hero.MainHero;
-            if (hero == null)
+            // Player, not Hero.MainHero: on the co-op server this is the player whose edit runs.
+            if (Player.ActingHero == null)
                 return false;
 
             var cost = GetRankUpGoldCost(c);
-            return hero.Gold >= cost;
+            return Player.Gold >= cost;
         }
 
         /// <summary>
@@ -141,8 +142,7 @@ namespace Retinues.Editor.MVC.Pages.Character.Controllers
             if (c == null)
                 return;
 
-            var hero = Hero.MainHero;
-            if (hero == null)
+            if (Player.ActingHero == null)
                 return;
 
             var goldCost = GetRankUpGoldCost(c);
@@ -175,7 +175,7 @@ namespace Retinues.Editor.MVC.Pages.Character.Controllers
                     if (!HasEnoughGoldForRankUp(c) || !HasEnoughRankUpSkillPoints(c))
                         return;
 
-                    hero.ChangeHeroGold(-goldCost);
+                    Player.ChangeGold(-goldCost);
 
                     if (spCost > 0)
                     {

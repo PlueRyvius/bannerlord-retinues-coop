@@ -139,6 +139,12 @@ namespace Retinues.Domain
         /// </summary>
         public static void ChangeGold(int amount)
         {
+            // A co-op player's game runs edits ahead of the server, but gold is the server's:
+            // it charges the same edit and Coop brings the result here. Changing it here too
+            // would leave it wrong after an edit the server refuses (Coop sends gold only when
+            // the server's changes).
+            if (Compatibility.Coop.CoopState.IsClient)
+                return;
             MainHero.ChangeHeroGold(amount);
         }
 
@@ -188,6 +194,9 @@ namespace Retinues.Domain
         /// </summary>
         public static void ChangeInfluence(int amount)
         {
+            // As with gold: the server's to change in co-op.
+            if (Compatibility.Coop.CoopState.IsClient)
+                return;
             var clan = MainHero?.Clan;
             if (clan == null)
                 return;
