@@ -202,6 +202,12 @@ Written 2026-11-29, before any of it ran:
    Equipment rosters too: Coop also syncs a troop's `_equipmentRoster` field and creates the server's new rosters on
    players' games without their list. `WCharacter.EquipmentRoster` follows a swapped roster and moves the troop's
    equipment onto it, and `CoopRosterPatch` gives a list-less roster an empty list before the game reads it.
+   Shared skill containers (fixed 2026-12-02): on a player's game a custom troop can still hold its vanilla
+   source's skill container, shared with the other custom troops cloned from that source, although cloning detaches
+   it on the server. Applying the server's troops one after another then wrote each troop's skills over the one
+   before (a retinue maxed to 230 on the server read 90, its sibling's values), and changed the vanilla troop's
+   skills too. `CoopSkillContainers.Separate` gives each such custom troop a fresh container before a snapshot is
+   applied; the vanilla troop keeps the old one.
 2. **Local side effects of a refused edit. Fixed (2026-12-02).** The player's game runs an edit before the server
    does, so an edit the server refuses could leave its local costs behind. After a refusal the player's game asks
    for every faction whole (protocol 10), and that reply also carries item stocks and unlocks (whole: an item the
