@@ -1984,6 +1984,22 @@
     "TR": null
   },
   {
+    "id": "ret_coop_presets_host",
+    "EN": "In co-op the host sets the rules: presets are applied on the server, from the host's launcher.",
+    "FR": null,
+    "BR": null,
+    "CNs": null,
+    "CNt": null,
+    "DE": null,
+    "IT": null,
+    "JP": null,
+    "KO": null,
+    "PL": null,
+    "RU": null,
+    "SP": null,
+    "TR": null
+  },
+  {
     "id": "ret_coop_refused",
     "EN": "The server's Retinues does not match this game's; troop edits are off. Install the same Retinues as the server.",
     "FR": null,

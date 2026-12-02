@@ -122,7 +122,14 @@ import/export.
   `Compatibility/Coop/CoopPool` sends every player clan's pool to players' games (snapshot key `retinues:pool`, one
   `clanId=points` line each, at join and within a second of a change). Protocol 11.
 - **Settings. Done (2026-11-30):** see gap 4 below.
-- **Off in co-op v1, with a message:** presets, purge.
+- **Presets: the host's (2026-12-02, Andy's call).** A preset rewrites every setting, and in co-op the server's
+  settings are every player's rules, so players' preset buttons stay off and say the host sets the rules. The host
+  applies Default, Freeform or Realistic on the server from ModderLords' Host tab, which calls
+  `Settings/HostPresets.Apply(name)` by reflection; the settings sync sends the result to every player within a
+  second. A dedicated server answers the new-campaign preset prompt itself with "Keep current settings" (nobody
+  can answer it there, and troop unlocks wait for it). Single player is unchanged: the prompt and the preset
+  buttons work as before.
+- **Off in co-op, with a message:** purge.
 - **Library import (2026-12-01, Andy's call: limits and costs).** The player picks the file and target as in single
   player; the file's contents travel in the action's argument place, and the server imports them as that player
   from a temporary file. With several players `Editor/MVC/Pages/Library/Services/ImportRules` then checks every troop
@@ -246,6 +253,5 @@ Written 2026-11-29, before any of it ran:
 
 ### What's next
 
-1. Presets in co-op (they rewrite every setting, which in co-op are every player's rules): Andy's call.
-2. Two players at once: a harness suite with one server and two players' games.
-3. Gap 6, once a suite frees and reuses a stub.
+1. Two players at once: a harness suite with one server and two players' games.
+2. Gap 6, once a suite frees and reuses a stub.
