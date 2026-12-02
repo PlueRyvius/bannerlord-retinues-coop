@@ -177,9 +177,11 @@ Retinues steps (`ModderLords.Tests.Retinues`) call the 1.x API (`WFaction`, mana
 
 Steps 1 to 4 run in game. ModderLords' harness runs every Retinues suite on EtherCat, against Coop 0.1.8 (one
 server and one player) and in single player, and they pass: edits, refused edits, paste, settings, recruits,
-retinues, unlocks and stocks, the skill pool, doctrines, feats, library import, mounts and the snapshot cost.
-Coop runs need a Release build: a Debug build of Retinues fails to load on the Coop dedicated server. Not yet
-tested: two players at once (each player has only been tested against the server's own clan).
+retinues, unlocks and stocks, the skill pool, doctrines, feats, library import, mounts, presets, gold and the
+snapshot cost. Two players at once pass too (2026-12-02, the harness's retinues/two-players suite, one server and
+two players' games): each player's clan gets its own troops, each renames its own and both names hold on all three
+sides, a purchase charges only the player who made it, and both clans' troops read the same everywhere. Coop runs
+need a Release build: a Debug build of Retinues fails to load on the Coop dedicated server.
 
 Written 2026-11-29, before any of it ran:
 
@@ -259,5 +261,4 @@ Written 2026-11-29, before any of it ran:
 
 ### What's next
 
-1. Two players at once: a harness suite with one server and two players' games.
-2. Gap 6, once a suite frees and reuses a stub.
+1. Gap 6, once a suite frees and reuses a stub.
