@@ -232,8 +232,13 @@ Written 2026-11-29, before any of it ran:
    game's modules and warns), and the item unlock notifier and kills already did. Custom events (crafting, option
    changes) were never skipped. The rest change campaign state, which is the server's. As of 2026-12-02 no Coop
    suite has shown a player's game missing one; none is marked yet.
-6. **Stale attributes on reused stubs:** a stub freed and then reused keeps on the player's game any attribute
-   the server's copy doesn't serialize. Not tested in game yet (no suite frees a troop and reuses its stub).
+6. **Stale attributes on reused stubs. None found (2026-12-02).** The worry was that a stub freed and then reused
+   keeps, on the player's game, anything the server's copy doesn't serialize. The harness's retinues/stub-reuse
+   suite removes a distinctive troop (renamed, female, mounted with a horse requirement, skills at their cap) and
+   creates a plain one that reuses its stub, then reads the new troop's CharacterObject on both sides: name, level,
+   tier, formation, gender, culture, encyclopedia visibility, upgrade category and targets, every equipment set,
+   every skill and whether its skill container is shared. Nothing of the removed troop survives, in Coop or in
+   single player.
 7. **Formatting. Done for coop-2.0 (2026-11-30).** Upstream pins no csharpier version and isn't fully formatted by
    any (1.4.2, 1.0.3 and 0.30.6 each reformat 135 to 156 of its 544 files), so the port uses 0.30.6, the closest.
    Our new files are formatted whole; in upstream files we edited, only our own lines are, so upstream's code keeps
@@ -261,4 +266,4 @@ Written 2026-11-29, before any of it ran:
 
 ### What's next
 
-1. Gap 6, once a suite frees and reuses a stub.
+Every known gap is closed; what comes next is Andy's call.
