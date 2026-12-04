@@ -51,6 +51,7 @@
     <!-- 0) Ensure needed directories exist -->
     <MakeDir Directories="
         $(DeployDir)bin\Win64_Shipping_Client\;
+        $(DeployDir)bin\Win64_Shipping_Server\;
         $(DeployDir)GUI\;
         $(DeployDir)ModuleData\;
         $(DeployDir)ModuleData\Languages\" />
@@ -65,6 +66,11 @@
     </ItemGroup>
     <Copy SourceFiles="@(_OutFiles)"
           DestinationFiles="@(_OutFiles->'$(DeployDir)bin\Win64_Shipping_Client\%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true"
+          OverwriteReadOnlyFiles="true" />
+    <!-- Coop's dedicated server loads module DLLs from bin/Win64_Shipping_Server: ship the same files there. -->
+    <Copy SourceFiles="@(_OutFiles)"
+          DestinationFiles="@(_OutFiles->'$(DeployDir)bin\Win64_Shipping_Server\%(RecursiveDir)%(Filename)%(Extension)')"
           SkipUnchangedFiles="true"
           OverwriteReadOnlyFiles="true" />
 
