@@ -35,5 +35,9 @@
           DestinationFolder="$(BannerlordGameDir)\Modules\Retinues\bin\Win64_Shipping_Client\"
           SkipUnchangedFiles="true"
           OverwriteReadOnlyFiles="true" />
+    <Copy SourceFiles="$(TargetPath)"
+          DestinationFolder="$(BannerlordGameDir)\Modules\Retinues\bin\Win64_Shipping_Server\"
+          SkipUnchangedFiles="true"
+          OverwriteReadOnlyFiles="true" />
   </Target>
 </Project>
