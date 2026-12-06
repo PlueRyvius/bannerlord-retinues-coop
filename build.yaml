@@ -7,6 +7,14 @@ module:
   official: false
 
 submodules:
+  # Loads first: on a Coop dedicated server it lets Retinues.dll find the client-side assemblies it
+  # references (src/Retinues.ServerBoot). It does nothing in the game client.
+  - name: Retinues.ServerBoot
+    dllName: Retinues.ServerBoot.dll
+    classType: Retinues.ServerBoot.BootSubModule
+    tags: []
+    assemblies:
+      - bin/Win64_Shipping_Client/Retinues.ServerBoot.dll
   - name: Retinues
     dllName: Retinues.dll
     classType: Retinues.SubModule
