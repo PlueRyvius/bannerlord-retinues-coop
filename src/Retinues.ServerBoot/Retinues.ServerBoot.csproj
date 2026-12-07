@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Loaded before Retinues.dll (first SubModule in SubModule.xml). On a Coop dedicated server it lets Retinues.dll
+       find the client-side assemblies it references; see ServerAssemblyResolver. It references the game only. -->
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <AssemblyName>Retinues.ServerBoot</AssemblyName>
+    <RootNamespace>Retinues.ServerBoot</RootNamespace>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <GenerateTargetFrameworkAttribute>false</GenerateTargetFrameworkAttribute>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="TaleWorlds.Library"><HintPath>$(ReferenceRoot)\TaleWorlds.Library.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="TaleWorlds.MountAndBlade"><HintPath>$(ReferenceRoot)\TaleWorlds.MountAndBlade.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+  <Target Name="DeployServerBoot" AfterTargets="Build" Condition="'$(DeployToGame)' == 'true'">
+    <Copy SourceFiles="$(TargetPath)"
+          DestinationFolder="$(BannerlordGameDir)\Modules\Retinues\bin\Win64_Shipping_Client\"
+          SkipUnchangedFiles="true"
+          OverwriteReadOnlyFiles="true" />
+    <Copy SourceFiles="$(TargetPath)"
+          DestinationFolder="$(BannerlordGameDir)\Modules\Retinues\bin\Win64_Shipping_Server\"
+          SkipUnchangedFiles="true"
+          OverwriteReadOnlyFiles="true" />
+  </Target>
+</Project>

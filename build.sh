@@ -175,6 +175,14 @@ if [[ "$RUN_MAIN" == "true" && -f "$MAIN_PROJ" ]]; then
       echo "Bannerlord Coop not found (${COOP_BIN:-no CoopBin}); skipping ${MODULE}.Coop. Pass -p:CoopBin=... to build it."
     fi
   fi
+
+  # Server boot module (Retinues.ServerBoot.dll), the first SubModule: lets the module load on a Coop
+  # dedicated server started by a launcher that does not resolve client assemblies for it.
+  BOOT_PROJ="$ROOT_DIR/src/${MODULE}.ServerBoot/${MODULE}.ServerBoot.csproj"
+  if [[ -f "$BOOT_PROJ" ]]; then
+    print_header "=   Building ${MODULE}.ServerBoot   ="
+    dotnet build "$BOOT_PROJ" "${MSBUILD_CONFIG[@]}" "${MSBUILD_PROPS[@]}" -p:ModuleName="${MODULE}"
+  fi
 fi
 
 # 4) Generate SubModule.xml directly into the deployed module folder
