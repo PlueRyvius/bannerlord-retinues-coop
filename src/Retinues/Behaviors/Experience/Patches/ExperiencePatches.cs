@@ -43,6 +43,10 @@ namespace Retinues.Behaviors.Experience.Patches
                 if (owner == null || character == null || character.IsHero)
                     return;
 
+                // In co-op (on the server) the party is some player's: run as that player, so
+                // "the player's troops" and "the player's retinues" below are theirs.
+                using var acting = ActAsOwner(owner);
+
                 // Custom faction troops are always handled. Beyond them, an end-of-tree VANILLA
                 // troop that can convert into a player retinue must also gain XP: vanilla gives a
                 // troop with no upgrade targets none at all, so the conversion (whose target is
@@ -53,7 +57,7 @@ namespace Retinues.Behaviors.Experience.Patches
                 bool isFactionTroop = TryGetEligibleFactionTroop(character, out var wc);
                 if (
                     !isFactionTroop
-                    && (owner != PartyBase.MainParty || GetRetinueConversionXpCost(character) <= 0)
+                    && (!IsOwnMainParty(owner) || GetRetinueConversionXpCost(character) <= 0)
                 )
                     return;
 
@@ -140,16 +144,17 @@ namespace Retinues.Behaviors.Experience.Patches
                 // Faction troops, plus the main party's vanilla end-of-tree troops that can
                 // convert into a player retinue — vanilla would clamp their banked conversion XP
                 // straight back to 0. AI parties keep pure vanilla behavior.
+                var ownerParty = GetOwnerParty(__instance);
+                using var acting = ActAsOwner(ownerParty);
                 if (
                     !TryGetEligibleFactionTroop(troop, out _)
                     && (
-                        GetOwnerParty(__instance) != PartyBase.MainParty
+                        !IsOwnMainParty(ownerParty)
                         || GetRetinueConversionXpCost(troop) <= 0
                     )
                 )
                     return true;
 
-                var ownerParty = GetOwnerParty(__instance);
                 int xpRequired = GetXpRequired(troop, ownerParty);
 
                 data[index].Xp = ClampXp(data[index].Xp, number, xpRequired);
@@ -214,10 +219,11 @@ namespace Retinues.Behaviors.Experience.Patches
                 // Faction troops, plus the main party's vanilla end-of-tree troops that can
                 // convert into a player retinue — vanilla would clamp their banked conversion XP
                 // straight back to 0. AI parties keep pure vanilla behavior.
+                using var acting = ActAsOwner(__instance);
                 if (
                     !TryGetEligibleFactionTroop(troop, out _)
                     && (
-                        __instance != PartyBase.MainParty
+                        !IsOwnMainParty(__instance)
                         || GetRetinueConversionXpCost(troop) <= 0
                     )
                 )
@@ -319,7 +325,7 @@ namespace Retinues.Behaviors.Experience.Patches
                 // parties, or companion parties, whose bulk daily training would otherwise mint
                 // skill points. Battle XP stays unrestricted so custom troops fighting in allied
                 // parties still earn from combat.
-                if (source == SkillXpSource.Training && ownerParty != PartyBase.MainParty)
+                if (source == SkillXpSource.Training && !IsOwnMainParty(ownerParty))
                     return;
 
                 // ApplyXpToSkillPointProgress self-gates on the source toggle, IsPlayerFactionTroop,
@@ -379,6 +385,26 @@ namespace Retinues.Behaviors.Experience.Patches
             {
                 return false;
             }
+        }
+
+        /// <summary>
+        /// True for the player's own main party, and in co-op for any player's main party: on the
+        /// server PartyBase.MainParty is the server's own hero, never a player.
+        /// </summary>
+        internal static bool IsOwnMainParty(PartyBase party) =>
+            party != null
+            && (party == PartyBase.MainParty || TroopOwners.IsPlayerParty(party.MobileParty));
+
+        /// <summary>
+        /// In co-op, acts as the player whose party this is (so Player.Clan, the player's
+        /// retinues and IsPlayerFactionTroop are theirs); null, and nothing changes, otherwise.
+        /// </summary>
+        internal static IDisposable ActAsOwner(PartyBase party)
+        {
+            if (!TroopOwners.IsMultiplayer)
+                return null;
+            var hero = TroopOwners.PlayerOf(party?.MobileParty);
+            return hero != null ? Player.ActAs(hero) : null;
         }
 
         /// <summary>
