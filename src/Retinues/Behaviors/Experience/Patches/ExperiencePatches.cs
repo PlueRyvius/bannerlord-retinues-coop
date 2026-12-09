@@ -454,7 +454,7 @@ namespace Retinues.Behaviors.Experience.Patches
         /// Sums the per-tier upgrade costs from just above <paramref name="fromTier"/> up to the
         /// target's tier, matching the vanilla upgrade model's schedule.
         /// </summary>
-        private static int SumTierUpgradeCost(int fromTier, CharacterObject target)
+        internal static int SumTierUpgradeCost(int fromTier, CharacterObject target)
         {
             if (target == null)
                 return 0;
