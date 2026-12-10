@@ -192,7 +192,7 @@ namespace Retinues.Compatibility.Coop
             }
 
             if (args.Count > 1)
-                send(ReportOp, args);
+                CoopBridge.Send(ReportOp, args);
         }
 
         /// <summary>Player's game: takes the server's unlocks and stocks.</summary>
