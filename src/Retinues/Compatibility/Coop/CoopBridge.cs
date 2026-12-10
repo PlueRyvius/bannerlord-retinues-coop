@@ -68,6 +68,7 @@ namespace Retinues.Compatibility.Coop
             CoopPool.Reset();
             CoopFeats.Reset();
             CoopDoctrines.Reset();
+            _settingsNoticeShown = false;
             CoopPending.Reset();
             try
             {
@@ -305,6 +306,25 @@ namespace Retinues.Compatibility.Coop
             );
 
         /// <summary>A line in the game's message log (players' games; the server has no screen).</summary>
+        private static bool _settingsNoticeShown;
+
+        /// <summary>
+        /// A player's game opened the editor's Settings page: says once a session that the server's settings apply,
+        /// since a change made there is replaced by the server's value at once.
+        /// </summary>
+        public static void SettingsPageOpened()
+        {
+            if (!CoopState.IsClient || _settingsNoticeShown)
+                return;
+            _settingsNoticeShown = true;
+            Notify(
+                L.S(
+                    "coop_settings_server",
+                    "In co-op the server's settings apply, and changes here don't stick. The host changes them in the server's Documents/Retinues/settings.ini, or in ModderLords' Mod settings tab."
+                )
+            );
+        }
+
         public static void Notify(string text)
         {
             if (string.IsNullOrEmpty(text))

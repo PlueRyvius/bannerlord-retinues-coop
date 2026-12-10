@@ -599,6 +599,8 @@ namespace Retinues.Settings
                 {
                     if (
                         opt.RequiresRestart
+                        // A dedicated server has no screen: the host's tool says it instead.
+                        && !Compatibility.Coop.CoopState.IsServerProcess
                         && (
                             !_restartWarnedValueByKey.TryGetValue(key, out var warnedVal)
                             || !Equals(warnedVal, newValue)

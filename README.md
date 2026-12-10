@@ -22,9 +22,28 @@ later. Coop is optional: without it, Retinues plays exactly as in single player.
 - **The campaign's shared state stays shared:** item unlocks and stocks, and the shared skill points pool. The server
   keeps them and sends them to every player.
 - **The server's Retinues settings apply** to every player for the session, and the universal editor is off.
-- **Off in co-op for now:** doctrines and feats, settings presets, troop library import, and Purge Custom Troop Data.
+- **Each player clan has its own doctrines.** Feats are tracked on the server, and a troop library import is checked
+  and charged there.
+- **Off in co-op:** players' own preset buttons (the host's presets apply) and Purge Custom Troop Data.
 - **Install the same Retinues on the server and on every player's game.** The server refuses a game whose co-op
   protocol differs, and that game's troop edits stay off.
+
+### Changing settings
+
+Every setting lives in a plain text file, `Documents\Retinues\settings.ini`, on each machine that runs Retinues. Each
+setting has a comment saying what it does. Retinues reads the file when the game starts and writes it whenever a
+setting changes.
+
+- **Single player:** use the Settings tab in the troop editor (the [R] hotkey opens the editor), or edit the file with
+  the game closed.
+- **Co-op host:** the server's settings are the ones that count. Edit `settings.ini` in the Documents folder of the
+  Windows user that runs the dedicated server, then start the server. With ModderLords, the Mod settings tab lists
+  every setting and changes it live; its Host tab applies the presets.
+- **Co-op player:** your own file doesn't matter in co-op. The server's values replace it for the session, so the
+  Settings tab shows them and your changes there don't stick.
+
+Tools can read and change the settings through `Retinues.Settings.HostSettings` (`Keys`, `Describe`, `Get`, `Set`)
+and apply presets through `Retinues.Settings.HostPresets`, by reflection, without referencing Retinues.
 
 The Coop adapter (`src/Retinues.Coop`, shipped as `Retinues.Coop.dll`) compiles against Coop's own DLLs.
 `build.sh` builds it only when it finds Coop installed; pass `-p:CoopBin=<Coop's bin\Win64_Shipping_Client>` to point
