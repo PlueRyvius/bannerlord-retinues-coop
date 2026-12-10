@@ -3,7 +3,9 @@ using System.Collections.Generic;
 using Retinues.Domain;
 using Retinues.Domain.Characters.Wrappers;
 using Retinues.Domain.Events.Models;
+using Retinues.Domain.Parties.Wrappers;
 using Retinues.Framework.Behaviors;
+using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.MapEvents;
 
 namespace Retinues.Behaviors.Experience
@@ -22,8 +24,9 @@ namespace Retinues.Behaviors.Experience
         // XP weight per enemy "tier unit" (count * (tier + 1)).
         private const float XpPerTier = 2.5f;
 
-        // Snapshots keyed by the live MapEvent, taken at start (before casualties).
-        private readonly Dictionary<MapEvent, Snapshot> _snapshots = [];
+        // Snapshots keyed by the live MapEvent and the player whose troops they hold (null in
+        // single player), taken at start (before casualties).
+        private readonly Dictionary<(MapEvent, Hero), Snapshot> _snapshots = [];
 
         // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ //
         //                        Lifecycle                       //
@@ -37,6 +40,22 @@ namespace Retinues.Behaviors.Experience
         // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ //
 
         protected override void OnMapEventStarted(MMapEvent mapEvent)
+        {
+            // With several players (a co-op server) each player's battles are theirs: "the
+            // player" is nobody until the handler acts as one, so it runs once as each.
+            // Without this a co-op player's battle never opened the battle window, and the XP
+            // their troops earned in it counted as daily training (off by default): none.
+            if (!TroopOwners.IsMultiplayer)
+            {
+                StartFor(mapEvent, null);
+                return;
+            }
+            foreach (var hero in TroopOwners.PlayerHeroes)
+                using (Player.ActAs(hero))
+                    StartFor(mapEvent, hero);
+        }
+
+        private void StartFor(MMapEvent mapEvent, Hero owner)
         {
             var me = mapEvent?.Base;
             if (me == null || !mapEvent.IsPlayerInvolved)
@@ -68,7 +87,7 @@ namespace Retinues.Behaviors.Experience
             {
                 if (party == null)
                     continue;
-                if (party.IsMainParty)
+                if (IsActingPlayersParty(party))
                     mainPartyInvolved = true;
 
                 foreach (var e in party.MemberRoster.Elements)
@@ -109,7 +128,7 @@ namespace Retinues.Behaviors.Experience
             if (enemyBudgetUnits <= 0)
                 return;
 
-            _snapshots[me] = new Snapshot
+            _snapshots[(me, owner)] = new Snapshot
             {
                 MainPartyInvolved = mainPartyInvolved,
                 PlayerTotalCount = playerTotalCount,
@@ -131,9 +150,22 @@ namespace Retinues.Behaviors.Experience
             // Close the battle window first, whether or not this event was snapshotted.
             BattleXpWindow.Close(me);
 
-            if (!_snapshots.TryGetValue(me, out var snap))
+            if (!TroopOwners.IsMultiplayer)
+            {
+                EndFor(mapEvent, null);
                 return;
-            _snapshots.Remove(me);
+            }
+            foreach (var hero in TroopOwners.PlayerHeroes)
+                using (Player.ActAs(hero))
+                    EndFor(mapEvent, hero);
+        }
+
+        private void EndFor(MMapEvent mapEvent, Hero owner)
+        {
+            var me = mapEvent.Base;
+            if (!_snapshots.TryGetValue((me, owner), out var snap))
+                return;
+            _snapshots.Remove((me, owner));
 
             // Manual player battles award XP through the mission AddXpToTroopAtIndex hook; only handle
             // simulated (auto-resolve) outcomes here so we never double-count.
@@ -170,6 +202,14 @@ namespace Retinues.Behaviors.Experience
         // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ //
         //                        Internals                       //
         // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ //
+
+        /// <summary>
+        /// Whether the party is the acting player's own: the main party in single player, the
+        /// acting player's party on a co-op server (whose main party is the server's hero).
+        /// </summary>
+        private static bool IsActingPlayersParty(WParty party) =>
+            party.IsMainParty
+            || (TroopOwners.IsMultiplayer && party.Base != null && party.Base == Player.Party?.Base);
 
         private sealed class Snapshot
         {

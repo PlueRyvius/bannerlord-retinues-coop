@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using TaleWorlds.CampaignSystem.MapEvents;
+using TaleWorlds.CampaignSystem.Party;
 
 namespace Retinues.Behaviors.Experience
 {
@@ -19,6 +20,19 @@ namespace Retinues.Behaviors.Experience
 
         /// <summary>True while at least one player-involved map event is in progress.</summary>
         public static bool IsOpen => _open.Count > 0;
+
+        /// <summary>
+        /// Whether XP a party's troops get now is battle XP. With one player, any open window
+        /// counts, as always. With several (a co-op server) only the party's own battle does, so
+        /// one player's battle does not turn every other player's daily training into battle XP.
+        /// </summary>
+        public static bool IsOpenFor(PartyBase party)
+        {
+            if (!Domain.TroopOwners.IsMultiplayer)
+                return IsOpen;
+            var mapEvent = party?.MapEvent;
+            return mapEvent != null && _open.Contains(mapEvent);
+        }
 
         /// <summary>Marks a map event as an open battle window.</summary>
         public static void Open(MapEvent mapEvent)

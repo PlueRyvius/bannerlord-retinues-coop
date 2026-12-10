@@ -275,9 +275,17 @@ namespace Retinues.Editor.MVC.Pages.Character.Views.Panel
                                 "shared_skill_experience_tooltip",
                                 "{XP} XP in shared pool (next point at {XP_REQUIRED})"
                             )
+                            // The pool keeps its progress as a fraction of a point (each troop's XP is
+                            // converted at its own cost): shown in this troop's XP.
                             .SetTextVariable(
                                 "XP",
-                                SharedSkillPoolBehavior.SharedSkillPointsExperience
+                                (int)
+                                    Math.Round(
+                                        SharedSkillPoolBehavior.SharedSkillPointProgress
+                                            * SkillPointExperienceGain.GetXpRequiredForSkillPoint(
+                                                State.Character.Base
+                                            )
+                                    )
                             )
                             .SetTextVariable(
                                 "XP_REQUIRED",

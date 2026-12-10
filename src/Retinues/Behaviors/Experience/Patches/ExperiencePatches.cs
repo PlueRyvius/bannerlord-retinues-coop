@@ -317,7 +317,7 @@ namespace Retinues.Behaviors.Experience.Patches
                     return;
 
                 // Battle window open => battle XP; closed => campaign-map training XP.
-                var source = BattleXpWindow.IsOpen
+                var source = BattleXpWindow.IsOpenFor(ownerParty)
                     ? SkillXpSource.ManualBattle
                     : SkillXpSource.Training;
 

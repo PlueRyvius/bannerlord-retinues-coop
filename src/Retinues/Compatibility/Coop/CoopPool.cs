@@ -13,7 +13,7 @@ namespace Retinues.Compatibility.Coop
     /// player's troops earn into their clan's pool there, and the server spends from it when it
     /// runs that player's edit. The server sends every player clan's pool to players' games when
     /// they join and within a second of a change, under the snapshot key <see cref="Key"/>, one
-    /// "clanId=points" line each, and a player's game takes them as they are, so the editor there
+    /// "clanId=points|progress" line each (progress: the fraction of a point earned toward the next), and a player's game takes them as they are, so the editor there
     /// shows and checks its own clan's pool as the server has it.
     /// </summary>
     [SafeClass]
@@ -67,15 +67,27 @@ namespace Retinues.Compatibility.Coop
                 var at = line.IndexOf('=');
                 if (at <= 0)
                     continue;
+                var clanId = line.Substring(0, at);
+                var fields = line.Substring(at + 1).Split('|');
                 if (
                     int.TryParse(
-                        line.Substring(at + 1),
+                        fields[0],
                         NumberStyles.Integer,
                         CultureInfo.InvariantCulture,
                         out var points
                     )
                 )
-                    SharedSkillPoolBehavior.SetPoints(line.Substring(0, at), points);
+                    SharedSkillPoolBehavior.SetPoints(clanId, points);
+                if (
+                    fields.Length > 1
+                    && double.TryParse(
+                        fields[1],
+                        NumberStyles.Float,
+                        CultureInfo.InvariantCulture,
+                        out var progress
+                    )
+                )
+                    SharedSkillPoolBehavior.SetProgress(clanId, progress);
             }
         }
 
@@ -91,6 +103,10 @@ namespace Retinues.Compatibility.Coop
                         + SharedSkillPoolBehavior
                             .GetPoints(id)
                             .ToString(CultureInfo.InvariantCulture)
+                        + "|"
+                        + SharedSkillPoolBehavior
+                            .GetProgress(id)
+                            .ToString("R", CultureInfo.InvariantCulture)
                     )
             );
     }

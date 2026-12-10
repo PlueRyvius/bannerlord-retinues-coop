@@ -70,6 +70,32 @@ namespace Retinues.Behaviors.Experience
                 _instance.PoolOf(clanId).Points = value;
         }
 
+        /// <summary>
+        /// The acting player clan's progress toward its next pool point, as a fraction of a point (0 to 1).
+        /// </summary>
+        public static double SharedSkillPointProgress => GetProgress(ActingClanId);
+
+        /// <summary>A player clan's progress toward its next pool point, as a fraction of a point.</summary>
+        public static double GetProgress(string clanId)
+        {
+            if (_instance == null)
+                return 0d;
+            if (IsOwnClan(clanId))
+                return _instance._sharedSkillPointProgress;
+            return _instance._clanPools.TryGetValue(clanId, out var pool) ? pool.Progress : 0d;
+        }
+
+        /// <summary>Sets a player clan's progress toward its next pool point (a co-op player's game takes the server's).</summary>
+        public static void SetProgress(string clanId, double value)
+        {
+            if (_instance == null)
+                return;
+            if (IsOwnClan(clanId))
+                _instance._sharedSkillPointProgress = value;
+            else
+                _instance.PoolOf(clanId).Progress = value;
+        }
+
         private static string ActingClanId => Player.Clan?.StringId;
 
         private static bool IsOwnClan(string clanId) =>
