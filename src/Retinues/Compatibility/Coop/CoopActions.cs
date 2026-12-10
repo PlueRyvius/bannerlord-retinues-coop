@@ -168,7 +168,7 @@ namespace Retinues.Compatibility.Coop
                 context.Add(encoded);
                 var name = action.Name;
                 scope = Inquiries.Record(answers =>
-                    CoopBridge.SendAction?.Invoke(name, [.. context, .. answers])
+                    CoopBridge.Send(name, [.. context, .. answers])
                 );
                 return true;
             }

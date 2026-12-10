@@ -37,6 +37,16 @@ namespace Retinues.Compatibility.Coop
         /// <summary>Server: sends (factionId, payload) to every accepted player.</summary>
         public static Action<string, string> Broadcast { get; set; }
 
+        /// <summary>Client: sends an edit or a report to the server, which answers each one.</summary>
+        internal static void Send(string op, IList<string> args)
+        {
+            var send = SendAction;
+            if (send == null)
+                return;
+            CoopPending.Sent();
+            send(op, args);
+        }
+
         /// <summary>Client: asks the server for every faction's troops whole.</summary>
         public static Action RequestSnapshots { get; set; }
 
@@ -58,6 +68,7 @@ namespace Retinues.Compatibility.Coop
             CoopPool.Reset();
             CoopFeats.Reset();
             CoopDoctrines.Reset();
+            CoopPending.Reset();
             try
             {
                 Ended?.Invoke();
@@ -196,6 +207,8 @@ namespace Retinues.Compatibility.Coop
         /// <summary>Client: the server refused or failed an edit, or did one that has something to say.</summary>
         public static void ShowResult(bool ok, string message)
         {
+            CoopPending.Answered();
+
             if (!string.IsNullOrEmpty(message))
                 Notify(message);
 
@@ -239,6 +252,21 @@ namespace Retinues.Compatibility.Coop
                     ApplyServerSettings((payload ?? "").Split('\n'), notify: false);
                 return;
             }
+            if (factionId == CoopNotices.Key)
+            {
+                CoopNotices.Apply(payload);
+                return;
+            }
+
+            // Troops, items, the pool and doctrines wait while this game's edits are unanswered.
+            if (CoopPending.TryHold(factionId, payload))
+                return;
+            ApplySnapshotNow(factionId, payload);
+        }
+
+        /// <summary>Client: applies a troops, items, pool or doctrines snapshot.</summary>
+        internal static void ApplySnapshotNow(string factionId, string payload)
+        {
 
             if (factionId == CoopItems.Key)
                 CoopItems.Apply(payload);
@@ -246,8 +274,6 @@ namespace Retinues.Compatibility.Coop
                 CoopPool.Apply(payload);
             else if (factionId == CoopDoctrines.Key)
                 CoopDoctrines.Apply(payload);
-            else if (factionId == CoopNotices.Key)
-                CoopNotices.Apply(payload);
             else
                 CoopSnapshots.Apply(factionId, payload);
         }
@@ -256,6 +282,7 @@ namespace Retinues.Compatibility.Coop
         public static void SnapshotTick()
         {
             CoopSnapshots.Tick();
+            CoopPending.Tick();
             CoopSnapshots.ClientTick();
             CoopItems.Tick();
             CoopPool.Tick();
