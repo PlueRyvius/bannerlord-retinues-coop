@@ -96,7 +96,11 @@ namespace Retinues.Editor.MVC.Common.TopPanel.View
         public void ExecuteSelectLibraryTab() => State.SetPage(EditorPage.Library);
 
         [DataSourceMethod]
-        public void ExecuteSelectSettingsTab() => State.SetPage(EditorPage.Settings);
+        public void ExecuteSelectSettingsTab()
+        {
+            State.SetPage(EditorPage.Settings);
+            Compatibility.Coop.CoopBridge.SettingsPageOpened();
+        }
 
         // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ //
         //                         Faction                        //
