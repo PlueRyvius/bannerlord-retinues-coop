@@ -464,7 +464,9 @@ namespace Retinues.Settings
 
             try
             {
+                var before = option.GetObject();
                 option.SetSessionValue(value);
+                SessionValueChanged(option, before);
                 return true;
             }
             catch (Exception e)
@@ -478,7 +480,59 @@ namespace Retinues.Settings
         public static void ClearSessionValues()
         {
             foreach (var option in Options)
-                option?.ClearSessionValue();
+            {
+                if (option == null)
+                    continue;
+                var before = option.GetObject();
+                option.ClearSessionValue();
+                SessionValueChanged(option, before);
+            }
+        }
+
+        /// <summary>
+        /// Co-op: a session value changed what an option reads. Runs what a change made in the
+        /// settings menu runs (listeners, the option's UI events, the settings panel) so an open
+        /// editor shows the new rules, but neither saves the config file (session values are
+        /// never saved) nor shows the restart warning (the player did not make the change).
+        /// </summary>
+        private static void SessionValueChanged(IOption opt, object before)
+        {
+            object after;
+            try
+            {
+                after = opt.GetObject();
+            }
+            catch
+            {
+                return;
+            }
+            if (Equals(before, after) || _loadingConfig)
+                return;
+
+            try
+            {
+                OptionChanged?.Invoke(opt.Key, after);
+            }
+            catch (Exception e)
+            {
+                Log.Exception(e, "OptionChanged handler failed.");
+            }
+
+            try
+            {
+                QueueUIEventsIfNeeded(opt.Key);
+            }
+            catch (Exception e)
+            {
+                Log.Exception(e, "Option fires handler failed.");
+            }
+
+            try
+            {
+                if (EditorScreen.IsOpen)
+                    _pendingSettingsRefresh = true;
+            }
+            catch { }
         }
 
         /// <summary>
