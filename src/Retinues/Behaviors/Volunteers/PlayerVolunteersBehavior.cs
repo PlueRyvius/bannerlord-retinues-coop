@@ -12,6 +12,12 @@ namespace Retinues.Behaviors.Volunteers
     internal sealed class PlayerVolunteersBehavior : BaseCampaignBehavior
     {
         /// <summary>
+        /// Co-op: the recruit menu swaps volunteers on the player's own game, so the restore must
+        /// run there too. Everything here only touches this game's own state.
+        /// </summary>
+        public override bool RunsOnCoopClient => true;
+
+        /// <summary>
         /// Once the campaign is running (all mods' models registered), make sure the active
         /// VolunteerModel is wrapped by ours — catches models registered via the generic AddModel
         /// overload (e.g. Adonnay's Troop Changer) that our AddModel(GameModel) patch can't see.

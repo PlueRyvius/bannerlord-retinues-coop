@@ -22,6 +22,30 @@ namespace Retinues.Behaviors.Doctrines.Patches
                 if (!isSucceeded || UninstallBehavior.IsPrepared)
                     return;
 
+                // Co-op: the prison break runs on the player's game, whose feat progress the
+                // server's doctrines overwrite. Send it to the server, which counts it for that
+                // player (CoopFeats.PrisonBreak). The server itself never counts one here.
+                if (Compatibility.Coop.CoopState.IsClient)
+                {
+                    Compatibility.Coop.CoopFeats.ReportPrisonBreak(prisonerHero);
+                    return;
+                }
+                if (Compatibility.Coop.CoopState.IsServer)
+                    return;
+
+                Count(prisonerHero);
+            }
+            catch (Exception ex)
+            {
+                Log.Exception(ex, "Could not record Rescue Mission prison-break progress.");
+            }
+        }
+
+        /// <summary>Counts a successful prison break of <paramref name="prisonerHero"/> for the current player.</summary>
+        internal static void Count(Hero prisonerHero)
+        {
+            try
+            {
                 var feat = Feat.Get(FeatCatalog.PR_RescueMission.Id);
                 if (feat?.IsInProgress == true && Feat_PragmaticScavengers_RescueMission.IsAlliedLord(prisonerHero))
                     feat.Add();

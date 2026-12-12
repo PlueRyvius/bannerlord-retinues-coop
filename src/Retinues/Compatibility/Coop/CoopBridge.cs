@@ -202,6 +202,8 @@ namespace Retinues.Compatibility.Coop
                 return (false, "Not the server.");
             if (op == CoopItems.ReportOp)
                 return CoopItems.ApplyReport(hero, args ?? []);
+            if (op == CoopFeats.PrisonBreakOp)
+                return CoopFeats.PrisonBreak(hero, args ?? []);
             return CoopActions.Run(hero, op, args ?? []);
         }
 

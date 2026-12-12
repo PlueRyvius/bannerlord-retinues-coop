@@ -265,6 +265,35 @@ namespace Retinues.Compatibility.Coop
                 ForEachFeat(f => f.CoopTournament(winner, participants, settlement, prize));
         }
 
+        /// <summary>Relayed op: a player's game reports a successful prison break (args: the prisoner's id).</summary>
+        public const string PrisonBreakOp = "coop.prisonBreak";
+
+        /// <summary>Player's game: sends a successful prison break to the server.</summary>
+        internal static void ReportPrisonBreak(Hero prisoner)
+        {
+            if (prisoner == null || string.IsNullOrEmpty(prisoner.StringId))
+                return;
+            if (CoopBridge.SendAction == null)
+            {
+                Log.Debug("Co-op: prison break not sent; the server has not accepted this game.");
+                return;
+            }
+            CoopBridge.Send(PrisonBreakOp, new List<string> { prisoner.StringId });
+        }
+
+        /// <summary>Server: counts a player's reported prison break for that player's feats.</summary>
+        internal static (bool Ok, string Message) PrisonBreak(Hero hero, IList<string> args)
+        {
+            if (!Active || hero == null || args.Count < 1)
+                return (true, "");
+            var prisoner = Hero.FindFirst(h => h.StringId == args[0]);
+            if (prisoner == null)
+                return (true, "");
+            using (Player.ActAs(hero))
+                Behaviors.Doctrines.Patches.PrisonBreakFeatPatch.Count(prisoner);
+            return (true, "");
+        }
+
         /// <summary>Server: a hideout battle ended; each player in it.</summary>
         internal static void Hideout(
             BattleSideEnum winnerSide,
