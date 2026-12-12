@@ -286,6 +286,8 @@ sent.
 | A5 | `PlayerVolunteersBehavior` restores swapped volunteers only on the server. | Fixed: `PlayerVolunteersBehavior` runs on players' games too (`RunsOnCoopClient`); it only touches that game's state. |
 | A6 | `PrisonBreakFeatPatch` adds feat progress with `Feat.Add` directly, not through `CoopFeats`. | Fixed: the prison break ends on the player's game, which relays it (`coop.prisonBreak`) to the server, which counts it as that player. `IsAlliedLord` read `Clan.PlayerClan` (the server's own clan), so Rescue Mission never counted in Coop, battles included; it reads the acting player now. Suite `retinues/rescue`. |
 | A7 | Settings-driven patches (tier caps, XP rules) read settings on both sides. | Fine while host settings reach players (the settings sync); worth a check at launch. |
+| A8 | Ruler capture ("reveal the secrets"): the conversation runs on the player's game and unlocked the culture's vassal reward items there only; the server's next item sync locked them again. | Fixed: `VassalRewardSecretsPatch.UnlockVassalRewards` also relays `coop.vassalSecrets`, and the server unlocks them. Suite `retinues/vassal-secrets`. |
+| A9 | `RetinueAIUpgradeFilterPatch` treats every party but `PartyBase.MainParty` as AI; on the server that includes players' parties. | Harmless: the auto upgrader must never turn players' troops into retinues; players convert on their own party screen. |
 
 **Covered:** troops of player-owned clans and kingdoms (`CoopSnapshots`, `CoopPending`); editor edits in Player mode
 (`CoopActions`); skill-point pools (`CoopPool`); doctrines and feats (`CoopDoctrines`, `CoopFeats`, including battle
