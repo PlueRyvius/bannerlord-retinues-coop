@@ -195,6 +195,33 @@ namespace Retinues.Compatibility.Coop
                 CoopBridge.Send(ReportOp, args);
         }
 
+        /// <summary>Relayed op: a player's game unlocked a culture's vassal reward items (args: the culture id).</summary>
+        public const string VassalSecretsOp = "coop.vassalSecrets";
+
+        /// <summary>Player's game: asks the server to unlock a culture's vassal reward items.</summary>
+        internal static void ReportVassalSecrets(string cultureId)
+        {
+            if (CoopBridge.SendAction == null)
+            {
+                Log.Debug("Co-op: vassal secrets not sent; the server has not accepted this game.");
+                return;
+            }
+            CoopBridge.Send(VassalSecretsOp, new List<string> { cultureId });
+        }
+
+        /// <summary>Server: unlocks a culture's vassal reward items a player's ruler capture revealed.</summary>
+        internal static (bool Ok, string Message) VassalSecrets(Hero hero, IList<string> args)
+        {
+            if (args.Count < 1)
+                return (false, "");
+            var culture = TaleWorlds.ObjectSystem.MBObjectManager.Instance?.GetObject<TaleWorlds.CampaignSystem.CultureObject>(args[0]);
+            if (culture == null)
+                return (true, "");
+            using (Player.ActAs(hero))
+                Behaviors.Unlocks.Patches.VassalRewardSecretsPatch.UnlockVassalRewards(culture);
+            return (true, "");
+        }
+
         /// <summary>Player's game: takes the server's unlocks and stocks.</summary>
         internal static void Apply(string payload)
         {

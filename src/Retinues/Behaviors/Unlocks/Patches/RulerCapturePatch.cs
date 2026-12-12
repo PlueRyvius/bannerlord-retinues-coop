@@ -141,31 +141,8 @@ namespace Retinues.Behaviors.Unlocks.Patches
             )
                 return;
 
-            List<WItem> unlockedItems = [];
-
             // 1) Unlock all relevant vassal reward items for this culture.
-            try
-            {
-                foreach (var item in culture.VassalRewardItems)
-                {
-                    if (item == null)
-                        continue;
-
-                    var wItem = new WItem(item);
-                    if (wItem.IsVassalReward && !wItem.IsUnlocked)
-                    {
-                        wItem.Unlock();
-                        unlockedItems.Add(wItem);
-                        Log.Info(
-                            $"VassalRewardSecrets: Unlocked vassal reward item '{wItem.StringId}' for culture '{culture.StringId}'."
-                        );
-                    }
-                }
-            }
-            catch (System.Exception e)
-            {
-                Log.Exception(e);
-            }
+            var unlockedItems = UnlockVassalRewards(culture);
 
             // 2) Simulate capture to trigger the same relation penalty and events.
             try
@@ -198,6 +175,44 @@ namespace Retinues.Behaviors.Unlocks.Patches
                     .SetTextVariable("ITEMS", itemList),
                 sound: Sounds.Education
             );
+        }
+
+        /// <summary>
+        /// Unlocks every locked vassal reward item of a culture and returns them. In co-op the
+        /// conversation runs on the player's game, whose unlocks the server's overwrite, so the
+        /// server is asked to unlock them too (CoopItems.VassalSecrets).
+        /// </summary>
+        internal static List<WItem> UnlockVassalRewards(CultureObject culture)
+        {
+            List<WItem> unlockedItems = [];
+
+            try
+            {
+                foreach (var item in culture.VassalRewardItems)
+                {
+                    if (item == null)
+                        continue;
+
+                    var wItem = new WItem(item);
+                    if (wItem.IsVassalReward && !wItem.IsUnlocked)
+                    {
+                        wItem.Unlock();
+                        unlockedItems.Add(wItem);
+                        Log.Info(
+                            $"VassalRewardSecrets: Unlocked vassal reward item '{wItem.StringId}' for culture '{culture.StringId}'."
+                        );
+                    }
+                }
+            }
+            catch (System.Exception e)
+            {
+                Log.Exception(e);
+            }
+
+            if (Compatibility.Coop.CoopState.IsClient && culture != null)
+                Compatibility.Coop.CoopItems.ReportVassalSecrets(culture.StringId);
+
+            return unlockedItems;
         }
     }
 }

@@ -68,7 +68,8 @@ namespace Retinues.Behaviors.Doctrines.Feats.Loot
 
         internal static bool IsAlliedLord(Hero hero)
         {
-            var faction = Clan.PlayerClan?.MapFaction;
+            // The acting player (Player.ActAs in co-op), not the game's own player clan.
+            var faction = global::Retinues.Domain.Player.Clan?.Base?.MapFaction;
             return hero?.IsLord == true && faction != null && hero.Clan?.MapFaction == faction;
         }
     }
