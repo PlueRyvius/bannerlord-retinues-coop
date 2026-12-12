@@ -264,6 +264,39 @@ Written 2026-11-29, before any of it ran:
    troop and still compares every troop of the faction with it, so a troop it changed by itself is put back even
    when the server doesn't send it again. After a refused edit it asks for every faction whole (at most every 2 s).
 
+### Audit of everything the mod does (2026-12-12)
+
+The port above followed what players do (the editor, recruits, doctrines, feats). It never listed what the mod does by
+itself, so AI clans' retinues were missed for two weeks. This audit lists every campaign behaviour, Harmony patch and
+event handler in `src/Retinues`, where it runs in Coop and whether players' games get its result. Redo it whenever
+upstream is merged, and add a row for every new behaviour or patch.
+
+Every `BaseCampaignBehavior` skips itself on a player's game unless it sets `RunsOnCoopClient`
+(`SkipsCampaignLogicHere`), so most campaign logic runs on the server only. What matters is whether its result is
+sent.
+
+**Gaps**
+
+| # | What | Status |
+|---|---|---|
+| A1 | AI clans' retinues (`AIClanRetinuesBehavior`: House Guard, House Champion, King's/Queen's Guard; daily promotions and gear upgrades) were made on the server and never sent: players' games held empty stubs. | Fixed: snapshots send every clan, kingdom and culture with custom troops (`SyncedFactions`). Suite `retinues/npc-troops`. |
+| A2 | Other server-side changes to non-player custom troops (culture troops, extra-root trees, `StagedItemProgressBehavior` gear for NPC troops). | Fixed by the same change for troops in a culture's or clan's rosters. Extra-root trees outside any faction roster are not sent yet (unchecked). |
+| A3 | Roster-swap patches with no Coop check (`PartySwapPatches`, `AddMilitiaPatch`, `QuestPartySwapPatches`, `RebellionGarrisonPatch`, `VolunteerSwapForAIPatch`). | Left: they run where the vanilla method runs; the server's rosters win. A guard on `AddMilitiaPatch` would make players' games add vanilla militia instead, which is worse. |
+| A4 | `TournamentParticipantPatch` runs on both sides. | Unchecked: harmless if participants are picked only where the tournament runs. |
+| A5 | `PlayerVolunteersBehavior` restores swapped volunteers only on the server. | Unchecked, cosmetic: a player's game may keep swapped volunteers until the next sync. |
+| A6 | `PrisonBreakFeatPatch` adds feat progress with `Feat.Add` directly, not through `CoopFeats`. | Unchecked: lost or counted twice depending on which side runs the prison break. |
+| A7 | Settings-driven patches (tier caps, XP rules) read settings on both sides. | Fine while host settings reach players (the settings sync); worth a check at launch. |
+
+**Covered:** troops of player-owned clans and kingdoms (`CoopSnapshots`, `CoopPending`); editor edits in Player mode
+(`CoopActions`); skill-point pools (`CoopPool`); doctrines and feats (`CoopDoctrines`, `CoopFeats`, including battle
+feats and Immortals); item unlocks and stocks (`CoopItems`, `CoopDiscardPatch`); hiring swapped volunteers
+(`CoopRecruits`); notices (`CoopNotices`); Coop's empty equipment rosters and shared skill containers
+(`CoopRosterPatch`, `CoopSkillContainers`).
+
+**Harmless:** mission-local code (spawn resolver, formations, captains, bodyguards, health and morale bonuses, combat
+and battle reports); party-screen patches the server repeats; local caches, version and dependency checks, save
+diagnostics and migration shims.
+
 ### What's next
 
-Every known gap is closed; what comes next is Andy's call.
+Gaps A4 to A6 need a check in game. Beyond that, what comes next is Andy's call.

@@ -16,7 +16,7 @@ using TaleWorlds.CampaignSystem;
 namespace Retinues.Compatibility.Coop
 {
     /// <summary>
-    /// A player-owned faction's troops as the server has them, in the same XML Retinues saves
+    /// A faction's troops as the server has them, in the same XML Retinues saves
     /// (<c>SerializeAll</c> of the faction and of each of its troops). The server sends one after
     /// an edit, when a player joins, and when its periodic check sees a faction change (daily
     /// skill points, troops unlocked by a new fief...). A player's game applies it with
@@ -102,7 +102,7 @@ namespace Retinues.Compatibility.Coop
             if (ToCheck.Count == 0 && DateTime.UtcNow - _lastCheck > CheckEvery)
             {
                 _lastCheck = DateTime.UtcNow;
-                foreach (var faction in OwnerFactions())
+                foreach (var faction in SyncedFactions())
                 {
                     var key = KeyOf(faction);
                     if (key != null)
@@ -135,11 +135,11 @@ namespace Retinues.Compatibility.Coop
             }
         }
 
-        /// <summary>Server: every player-owned faction's troops, for a joining player.</summary>
+        /// <summary>Server: every synced faction's troops, for a joining player.</summary>
         public static List<(string FactionId, string Payload)> ForJoin()
         {
             var list = new List<(string, string)>();
-            foreach (var faction in OwnerFactions())
+            foreach (var faction in SyncedFactions())
             {
                 var key = KeyOf(faction);
                 if (key != null)
@@ -148,15 +148,62 @@ namespace Retinues.Compatibility.Coop
             return list;
         }
 
-        private static IEnumerable<IBaseFaction> OwnerFactions()
+        /// <summary>
+        /// Every faction whose troops players' games need from the server: player-owned clans and
+        /// kingdoms, and any other clan, kingdom or culture that holds custom troops (AI clans'
+        /// House Guard / House Champion / King's Guard retinues, culture troops changed on the
+        /// server). A faction sent before stays in, so a player's game also learns when it drops
+        /// its last custom troop.
+        /// </summary>
+        private static IEnumerable<IBaseFaction> SyncedFactions()
         {
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+
             foreach (var clan in TroopOwners.Clans)
-                if (WClan.Get(clan) is { } w)
+                if (WClan.Get(clan) is { } w && seen.Add(KeyOf(w)))
                     yield return w;
 
             foreach (var kingdom in TroopOwners.Kingdoms)
-                if (WKingdom.Get(kingdom) is { } w)
+                if (WKingdom.Get(kingdom) is { } w && seen.Add(KeyOf(w)))
                     yield return w;
+
+            foreach (var w in WClan.All)
+                if (w != null && Wanted(w, seen))
+                    yield return w;
+
+            foreach (var w in WKingdom.All)
+                if (w != null && Wanted(w, seen))
+                    yield return w;
+
+            foreach (var w in WCulture.All)
+                if (w != null && Wanted(w, seen))
+                    yield return w;
+        }
+
+        private static bool Wanted(IBaseFaction faction, HashSet<string> seen)
+        {
+            var key = KeyOf(faction);
+            if (key == null || seen.Contains(key))
+                return false;
+            if (!LastSent.ContainsKey(key) && !HasCustomTroops(faction))
+                return false;
+            seen.Add(key);
+            return true;
+        }
+
+        private static bool HasCustomTroops(IBaseFaction faction)
+        {
+            try
+            {
+                foreach (var troop in faction.Troops)
+                    if (troop != null && !troop.IsHero && troop.IsCustom)
+                        return true;
+            }
+            catch (Exception e)
+            {
+                Log.Debug($"Co-op: troops of '{faction.StringId}' unreadable: {e.Message}");
+            }
+            return false;
         }
 
         private static Captured Capture(IBaseFaction faction)
@@ -518,6 +565,7 @@ namespace Retinues.Compatibility.Coop
             {
                 WClan c => "clan:" + c.StringId,
                 WKingdom k => "kingdom:" + k.StringId,
+                WCulture u => "culture:" + u.StringId,
                 _ => null,
             };
 
@@ -535,6 +583,7 @@ namespace Retinues.Compatibility.Coop
             {
                 "clan" => WClan.Get(id),
                 "kingdom" => WKingdom.Get(id),
+                "culture" => WCulture.Get(id),
                 _ => null,
             };
         }
