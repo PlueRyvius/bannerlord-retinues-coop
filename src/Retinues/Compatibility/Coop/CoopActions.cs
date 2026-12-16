@@ -20,6 +20,7 @@ using Retinues.Interface.Services;
 using Retinues.Utilities;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.Core;
+using TaleWorlds.Localization;
 using TaleWorlds.ObjectSystem;
 
 namespace Retinues.Compatibility.Coop
@@ -101,6 +102,34 @@ namespace Retinues.Compatibility.Coop
         // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ //
         //                     Player's game                      //
         // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ //
+
+        /// <summary>
+        /// Player's game: greys out every edit the server would refuse because this player does
+        /// not lead the clan (or rule the kingdom) whose troops the editor shows. Players can
+        /// share a clan in co-op; only its leader changes its troops and doctrines.
+        /// </summary>
+        internal static TextObject Gate(IControllerAction action)
+        {
+            if (!CoopState.IsClient || action == null || Local.Contains(action.Name))
+                return null;
+
+            var hero = Hero.MainHero;
+            switch (EditorState.Instance?.Faction)
+            {
+                case WClan c when c.Base != null && hero != null && c.Base.Leader != hero:
+                    return L.T(
+                        "coop_clan_leader_only",
+                        "Only your clan's leader can change its troops and doctrines."
+                    );
+                case WKingdom k when k.Base != null && hero != null && k.Base.Leader != hero:
+                    return L.T(
+                        "coop_kingdom_ruler_only",
+                        "Only the kingdom's ruler can change its troops."
+                    );
+                default:
+                    return null;
+            }
+        }
 
         /// <summary>The editor hook on a player's game; does nothing outside a session.</summary>
         internal sealed class ClientRelay : ControllerActions.IRelay
@@ -258,7 +287,7 @@ namespace Retinues.Compatibility.Coop
                     false,
                     L.S(
                         "coop_own_troops_only",
-                        "In co-op you can edit only your clan's troops, and your kingdom's as its ruler."
+                        "In co-op you can edit only the troops of the clan you lead, and your kingdom's as its ruler."
                     )
                 );
 

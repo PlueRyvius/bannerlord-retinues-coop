@@ -36,7 +36,10 @@ namespace Retinues.Compatibility.Coop
             // Editor actions on a player's game go to the server (nothing happens outside a
             // session or without Coop).
             if (CoopState.Loaded)
+            {
                 ControllerActions.Relay = new CoopActions.ClientRelay();
+                ControllerActions.Gate = CoopActions.Gate;
+            }
         }
 
         /// <summary>Every application tick.</summary>
@@ -50,6 +53,7 @@ namespace Retinues.Compatibility.Coop
                 return;
 
             ControllerActions.Relay ??= new CoopActions.ClientRelay();
+            ControllerActions.Gate ??= CoopActions.Gate;
 
             CoopState.Tick();
 
