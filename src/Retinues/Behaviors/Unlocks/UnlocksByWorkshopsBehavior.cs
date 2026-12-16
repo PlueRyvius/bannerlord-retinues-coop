@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Collections.Generic;
 using Retinues.Domain;
 using Retinues.Domain.Equipments.Wrappers;
@@ -92,12 +93,20 @@ namespace Retinues.Behaviors.Unlocks
         /// </summary>
         protected override void OnDailyTick()
         {
-            var hero = Player.Hero?.Base;
-            if (hero == null)
+            // Every player's workshops: in co-op the server runs each player's as that player, so
+            // the unlocks go to their pool (Unlock Sharing). Single player: the main hero's.
+            var owners = TroopOwners.IsMultiplayer
+                ? TroopOwners.PlayerHeroes.ToList()
+                : new List<Hero> { Player.Hero?.Base };
+            owners.RemoveAll(h => h == null);
+            if (owners.Count == 0)
                 return;
 
-            var workshops = hero.OwnedWorkshops;
-            if (workshops == null || workshops.Count == 0)
+            var allWorkshops = owners
+                .Where(h => h.OwnedWorkshops != null)
+                .SelectMany(h => h.OwnedWorkshops)
+                .ToList();
+            if (allWorkshops.Count == 0)
                 return;
 
             var requiredDays = Math.Max(1, (int)Configuration.RequiredDaysToUnlock);
@@ -117,23 +126,37 @@ namespace Retinues.Behaviors.Unlocks
             if (currentDay <= _lastProcessedDay)
                 return;
 
-            // Cleanup mappings for workshops we no longer own.
-            CleanupTargets(workshops);
+            // Cleanup mappings for workshops no player owns any more.
+            CleanupTargets(allWorkshops);
 
             // Safety cap to avoid huge catch-up loops.
             var maxCatchupDays = 60;
             var daysToProcess = Math.Min(currentDay - _lastProcessedDay, maxCatchupDays);
-            var unlocked = new List<WItem>();
-            var started = new List<ItemUnlockNotifier.WorkshopStartInfo>();
 
-            for (var d = 0; d < daysToProcess; d++)
+            foreach (var owner in owners)
             {
-                var dayIndex = _lastProcessedDay + 1 + d;
-                ApplyOneDay(workshops, perDay, dayIndex, unlocked, started);
-            }
+                var workshops = owner.OwnedWorkshops;
+                if (workshops == null || workshops.Count == 0)
+                    continue;
 
-            ItemUnlockNotifier.ItemsUnlocked(ItemUnlockNotifier.UnlockMethod.Workshops, unlocked);
-            ItemUnlockNotifier.WorkshopsStarted(started);
+                using (TroopOwners.IsMultiplayer ? Player.ActAs(owner) : null)
+                {
+                    var unlocked = new List<WItem>();
+                    var started = new List<ItemUnlockNotifier.WorkshopStartInfo>();
+
+                    for (var d = 0; d < daysToProcess; d++)
+                    {
+                        var dayIndex = _lastProcessedDay + 1 + d;
+                        ApplyOneDay(workshops, perDay, dayIndex, unlocked, started);
+                    }
+
+                    ItemUnlockNotifier.ItemsUnlocked(
+                        ItemUnlockNotifier.UnlockMethod.Workshops,
+                        unlocked
+                    );
+                    ItemUnlockNotifier.WorkshopsStarted(started);
+                }
+            }
 
             _lastProcessedDay += daysToProcess;
 

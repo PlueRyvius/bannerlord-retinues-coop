@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Retinues.Behaviors.Doctrines.Catalogs;
+using Retinues.Domain.Equipments;
 using Retinues.Framework.Model.Attributes;
 using Retinues.Settings;
 using TaleWorlds.Core;
@@ -47,13 +48,21 @@ namespace Retinues.Domain.Equipments.Wrappers
                     if (Player.Clan.Culture == Culture)
                         return UnlockThreshold; // Always unlocked for matching culture.
 
-                return UnlockProgressAttribute.Get();
+                // Co-op: the acting player's clan or own pool, when the host shares unlocks so.
+                var pool = UnlockScopes.Acting;
+                return pool != null
+                    ? UnlockScopes.Pool.Get(pool.Progress, StringId)
+                    : UnlockProgressAttribute.Get();
             }
             set
             {
                 value = System.Math.Max(value, 0);
                 value = System.Math.Min(value, UnlockThreshold);
-                UnlockProgressAttribute.Set(value);
+                var pool = UnlockScopes.Acting;
+                if (pool != null)
+                    UnlockScopes.Pool.Set(pool.Progress, StringId, value);
+                else
+                    UnlockProgressAttribute.Set(value);
             }
         }
 

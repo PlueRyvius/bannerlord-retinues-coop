@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using Retinues.Behaviors.Unlocks;
 using Retinues.Domain;
+using Retinues.Domain.Equipments;
 using Retinues.Domain.Equipments.Wrappers;
 using Retinues.Framework.Runtime;
 using Retinues.Settings;
@@ -77,14 +78,34 @@ namespace Retinues.Compatibility.Coop
             broadcast(Key, payload);
         }
 
-        /// <summary>One line per item with progress or stock: "id progress stock", by id.</summary>
+        /// <summary>
+        /// One line per item with progress or stock in the server's pool: "id progress stock", by
+        /// id. Then, when the host shares unlocks by clan or player, each such pool's items as
+        /// "key id progress stock"; a player's game takes its own pool's lines instead.
+        /// </summary>
         private static string Capture()
         {
             var lines = new List<string>();
+            foreach (var pool in UnlockScopes.All)
+            foreach (var id in pool.Value.Progress.Keys.Union(pool.Value.Stock.Keys))
+                lines.Add(
+                    string.Join(
+                        "\t",
+                        pool.Key,
+                        id,
+                        UnlockScopes.Pool.Get(pool.Value.Progress, id).ToString(CultureInfo.InvariantCulture),
+                        UnlockScopes.Pool.Get(pool.Value.Stock, id).ToString(CultureInfo.InvariantCulture)
+                    )
+                );
+            // A pool with no items still counts (the player sees nothing unlocked, not the server's).
+            foreach (var pool in UnlockScopes.All)
+                if (pool.Value.Progress.Count == 0 && pool.Value.Stock.Count == 0)
+                    lines.Add(pool.Key);
+
             foreach (var item in WItem.All)
             {
                 var progress = item.RawUnlockProgress;
-                var stock = item.Stock;
+                var stock = item.RawStock;
                 if (progress == 0 && stock == 0)
                     continue;
 
@@ -231,9 +252,23 @@ namespace Retinues.Compatibility.Coop
             var listed = new HashSet<string>(StringComparer.Ordinal);
             var unlocked = new List<WItem>();
 
-            foreach (var line in (payload ?? "").Split('\n'))
+            // This player's own pool when the host shares unlocks by clan or player, and the
+            // server keeps one for them; else the server's pool.
+            var lines = (payload ?? "").Split('\n');
+            var mine = UnlockScopes.KeyFor(Hero.MainHero, Configuration.UnlockSharing.Value);
+            var useMine =
+                mine != null
+                && lines.Any(l => l == mine || l.StartsWith(mine + "\t", StringComparison.Ordinal));
+
+            foreach (var line in lines)
             {
                 var parts = line.Split('\t');
+                if (useMine)
+                {
+                    if (parts.Length != 4 || parts[0] != mine)
+                        continue;
+                    parts = [parts[1], parts[2], parts[3]];
+                }
                 if (parts.Length != 3)
                     continue;
 
@@ -265,7 +300,7 @@ namespace Retinues.Compatibility.Coop
             {
                 if (listed.Contains(item.StringId))
                     continue;
-                if (item.RawUnlockProgress != 0 || item.Stock != 0)
+                if (item.RawUnlockProgress != 0 || item.RawStock != 0)
                     Set(item, 0, 0);
             }
 
@@ -289,7 +324,7 @@ namespace Retinues.Compatibility.Coop
         {
             var was = item.RawUnlockProgress >= WItem.UnlockThreshold;
             item.RawUnlockProgress = progress;
-            item.Stock = stock;
+            item.RawStock = stock;
             return !was && item.RawUnlockProgress >= WItem.UnlockThreshold;
         }
 

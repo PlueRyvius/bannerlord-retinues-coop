@@ -37,6 +37,7 @@ namespace Retinues.Compatibility.Coop
             // session or without Coop).
             if (CoopState.Loaded)
             {
+                Domain.Equipments.UnlockScopes.Enabled = () => CoopState.IsServer;
                 ControllerActions.Relay = new CoopActions.ClientRelay();
                 ControllerActions.Gate = CoopActions.Gate;
             }
