@@ -21,8 +21,9 @@ namespace Retinues.Compatibility.Coop
         /// payloads (editor actions by name, wrapper XML snapshots) start at 6. 7: item unlocks and stocks. 8: the shared skill pool. 9: notices for one player. 10: troop snapshots
         /// hold only what changed. 11: one skill pool per player clan. 12: doctrines per player clan.
         /// 13: library import relayed. 14: the skill pool sends its progress toward the next point too.
+        /// 15: item unlocks and stocks carry the clan and player pools (Unlock Sharing).
         /// </summary>
-        public const int ProtocolVersion = 14;
+        public const int ProtocolVersion = 15;
 
         // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ //
         //                     Adapter-filled                     //

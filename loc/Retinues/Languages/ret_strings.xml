@@ -350,6 +350,9 @@
       id="ret_coop_action_unknown"
       text="The server&apos;s Retinues has no &apos;{NAME}&apos; action." />
     <string
+      id="ret_coop_clan_leader_only"
+      text="Only your clan&apos;s leader can change its troops and doctrines." />
+    <string
       id="ret_coop_edit_incomplete"
       text="The edit arrived incomplete." />
     <string
@@ -364,6 +367,9 @@
     <string
       id="ret_coop_import_unreadable"
       text="The server could not read that import." />
+    <string
+      id="ret_coop_kingdom_ruler_only"
+      text="Only the kingdom&apos;s ruler can change its troops." />
     <string
       id="ret_coop_not_on_server"
       text="That is not done on the server." />
@@ -382,6 +388,9 @@
     <string
       id="ret_coop_server_settings"
       text="Retinues in co-op: the server&apos;s settings apply, and the universal editor is off." />
+    <string
+      id="ret_coop_settings_server"
+      text="In co-op the server&apos;s settings apply, and changes here don&apos;t stick. The host changes them in the server&apos;s Documents/Retinues/settings.ini, or in ModderLords&apos; Mod settings tab." />
     <string
       id="ret_coop_troop_not_yours"
       text="That troop is not one of yours on the server." />
@@ -2351,6 +2360,12 @@
       id="ret_mcm_option_unlock_items_through_workshops_hint"
       text="Whether owning workshops unlocks items over time. Items are selected based on workshop type and settlement culture." />
     <string
+      id="ret_mcm_option_unlock_sharing"
+      text="Unlock Sharing (Co-op)" />
+    <string
+      id="ret_mcm_option_unlock_sharing_hint"
+      text="In co-op, who shares unlocked items and stocks. Single player always has one pool." />
+    <string
       id="ret_mcm_option_weight_limit_hint"
       text="Whether to limit the total equipment weight (limits are tier-based)." />
     <string
@@ -3214,6 +3229,24 @@
     <string
       id="ret_unlock_notify_title_multi"
       text="Unlocks" />
+    <string
+      id="ret_unlock_sharing_clan"
+      text="Clan" />
+    <string
+      id="ret_unlock_sharing_clan_hint"
+      text="Each clan has its own pool, shared by the players in it." />
+    <string
+      id="ret_unlock_sharing_player"
+      text="Player" />
+    <string
+      id="ret_unlock_sharing_player_hint"
+      text="Each player has their own pool, kept when they change clans." />
+    <string
+      id="ret_unlock_sharing_server"
+      text="Server" />
+    <string
+      id="ret_unlock_sharing_server_hint"
+      text="Every player shares one pool: an item anyone unlocks is unlocked for all." />
     <string
       id="ret_unlock_verb_was"
       text="was" />
