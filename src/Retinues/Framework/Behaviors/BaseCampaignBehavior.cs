@@ -132,6 +132,11 @@ namespace Retinues.Framework.Behaviors
         protected virtual void OnDailyTickParty(WParty party) { }
 
         /// <summary>
+        /// Called when a mobile party is created, after its component filled its roster.
+        /// </summary>
+        protected virtual void OnMobilePartyCreated(WParty party) { }
+
+        /// <summary>
         /// Called when a mission starts.
         /// </summary>
         protected virtual void OnMissionStarted(MMission mission) { }
@@ -310,6 +315,12 @@ namespace Retinues.Framework.Behaviors
                 CampaignEvents.DailyTickPartyEvent.AddNonSerializedListener(
                     this,
                     party => SafeInvoke(() => OnDailyTickParty(WParty.Get(party)))
+                );
+
+            if (IsOverridden(nameof(OnMobilePartyCreated)))
+                CampaignEvents.MobilePartyCreated.AddNonSerializedListener(
+                    this,
+                    party => SafeInvoke(() => OnMobilePartyCreated(WParty.Get(party)))
                 );
 
             if (IsOverridden(nameof(OnMissionStarted)))

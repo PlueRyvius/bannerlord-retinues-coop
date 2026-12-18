@@ -38,6 +38,25 @@ namespace Retinues.Behaviors.Troops
         protected override void OnDailyTickParty(WParty party) => DoSwapForParty(party);
 
         /// <summary>
+        /// A new militia or villager party takes the owner's custom troops straight away. This was a Harmony
+        /// postfix on their Create...Party methods; patching those let the runtime inline the components' small
+        /// constructors into the patched copy, which skipped other mods' constructor patches (Bannerlord Coop
+        /// never registered the new component, and players' games showed the party as "unnamedMobileParty").
+        /// </summary>
+        protected override void OnMobilePartyCreated(WParty party)
+        {
+            if (party == null)
+                return;
+
+            var owner = Patches.PartyDoctrineOwner.Of(party.Base);
+            if (party.IsMilitia && DoctrineCatalog.StalwartMilitia.IsAcquiredBy(owner))
+                party.SwapTroops(filter: t => t.IsMilitia);
+
+            if (party.IsVillager && DoctrineCatalog.ArmedPeasantry.IsAcquiredBy(owner))
+                party.SwapTroops(filter: t => t.IsVillager);
+        }
+
+        /// <summary>
         /// Performs troop swap for the given party if it is a valid militia/villager/caravan party.
         /// </summary>
         private void DoSwapForParty(WParty party)
