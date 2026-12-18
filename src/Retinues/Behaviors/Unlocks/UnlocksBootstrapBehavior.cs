@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Retinues.Domain.Characters.Wrappers;
+using Retinues.Domain.Equipments;
 using Retinues.Domain.Equipments.Services.Random;
 using Retinues.Domain.Equipments.Wrappers;
 using Retinues.Domain.Factions.Wrappers;
@@ -32,7 +33,19 @@ namespace Retinues.Behaviors.Unlocks
         public override void SyncData(IDataStore dataStore)
         {
             dataStore.SyncData(DataStoreKey_Unlocks, ref _unlocksBootstrapped);
+
+            // Co-op clan and player unlock pools: one string, so single-player saves only gain an
+            // empty entry.
+            var pools = dataStore.IsSaving ? UnlockScopes.Write() : "";
+            dataStore.SyncData(DataStoreKey_Pools, ref pools);
+            if (dataStore.IsLoading)
+                UnlockScopes.Read(pools);
         }
+
+        private const string DataStoreKey_Pools = "Retinues_UnlockPools";
+
+        /// <summary>A new campaign (or one about to load) starts with no clan or player pools.</summary>
+        public UnlocksBootstrapBehavior() => UnlockScopes.Clear();
 
         // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ //
         //                        Bootstrap                       //

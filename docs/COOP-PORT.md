@@ -112,6 +112,21 @@ import/export.
   player's game sends it to the server (op `coop.unlockProgress`); `CoopDiscardPatch` reads discards before Coop's
   inventory Done, as in 1.x. In game, an item the campaign unlocks and an item discarded ten times are unlocked on
   both sides. Protocol 7.
+  **Unlock Sharing (2026-12-16, Andy's call: server, clan or player).** The host picks who shares unlocks and stocks
+  (`Configuration.UnlockSharing`, default Server, so earlier servers are unchanged). `Domain/Equipments/UnlockScopes`
+  keeps clan (`c:id`) and player (`p:id`) pools on the server; `WItem.UnlockProgress` and `Stock` read and write the
+  acting player's pool (`Player.ActAs`), so every path that already runs as the player credits and checks the right
+  one. The server's own pool stays on the items (`RawUnlockProgress`, `RawStock`), so single player is unchanged. A new
+  pool starts as a copy of the server's (the starting unlocks). Changing the choice re-keys the pools: to Server every
+  pool merges in (highest progress, largest stock); to Clan each clan takes the best of its players'; to Player each
+  player starts from their clan's. Pools are saved as one string (`Retinues_UnlockPools`). `CoopItems` sends the
+  server pool and every clan or player pool; a player's game takes its own when the server keeps one, else the
+  server's. Workshop unlocks now run for every player's workshops as that player (before, only the server's own
+  hero's counted). Protocol 15. Suite `retinues/unlock-sharing`.
+- **Shared clans (2026-12-16, Andy's call).** Coop lets players join each other's clans. Only the clan's leader edits
+  its troops and acquires its doctrines: `TroopOwners.CanEdit` needs the hero to lead the clan, and on a player's game
+  `ControllerActions.Gate` (set by `CoopActions.Gate`) greys the editor's edits out with the reason. Untested in game:
+  it needs a Coop build with clan joining.
 - **Skill points. Done (2026-11-30); a pool per player clan (2026-12-01, Andy's call).** `WCharacter.SkillPoints`
   travels in the troop snapshot. With the shared pool on, each player clan has its own pool (`SharedSkillPoolBehavior`
   keys it by the acting player's clan; this game's own clan keeps the old save fields, so single player is

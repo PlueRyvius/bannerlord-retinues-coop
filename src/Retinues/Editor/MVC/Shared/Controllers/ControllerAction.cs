@@ -369,6 +369,11 @@ namespace Retinues.Editor.MVC.Shared.Controllers
             if (BaseController.State.Character == null)
                 return null;
 
+            // 0) A multiplayer integration's gate (co-op: only a clan's leader edits it).
+            var gated = ControllerActions.Gate?.Invoke(this);
+            if (gated != null)
+                return gated;
+
             // 1) Baseline conditions
             var reason = Evaluate(_baseConditions, arg);
             if (reason != null)

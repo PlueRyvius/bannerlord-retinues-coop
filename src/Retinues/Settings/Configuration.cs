@@ -1253,6 +1253,50 @@ namespace Retinues.Settings
             presetFreeform: false
         );
 
+        public enum UnlockSharingMode
+        {
+            Server,
+            Clan,
+            Player,
+        }
+
+        public static readonly Option<UnlockSharingMode> UnlockSharing = CreateOption(
+            section: EquipmentUnlocks,
+            name: L.F("mcm_option_unlock_sharing", "Unlock Sharing (Co-op)"),
+            description: L.F(
+                "mcm_option_unlock_sharing_hint",
+                "In co-op, who shares unlocked items and stocks. Single player always has one pool."
+            ),
+            @default: UnlockSharingMode.Server,
+            choices:
+            [
+                (
+                    UnlockSharingMode.Server,
+                    L.S("unlock_sharing_server", "Server"),
+                    L.S(
+                        "unlock_sharing_server_hint",
+                        "Every player shares one pool: an item anyone unlocks is unlocked for all."
+                    )
+                ),
+                (
+                    UnlockSharingMode.Clan,
+                    L.S("unlock_sharing_clan", "Clan"),
+                    L.S(
+                        "unlock_sharing_clan_hint",
+                        "Each clan has its own pool, shared by the players in it."
+                    )
+                ),
+                (
+                    UnlockSharingMode.Player,
+                    L.S("unlock_sharing_player", "Player"),
+                    L.S(
+                        "unlock_sharing_player_hint",
+                        "Each player has their own pool, kept when they change clans."
+                    )
+                ),
+            ]
+        );
+
         public static readonly Option<bool> UnlockItemsThroughKills = CreateOption(
             section: EquipmentUnlocks,
             name: L.F("mcm_option_unlock_items_through_kills", "Unlock Items Through Kills"),

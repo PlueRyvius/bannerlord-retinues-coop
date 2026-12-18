@@ -19,8 +19,11 @@ later. Coop is optional: without it, Retinues plays exactly as in single player.
 - **The server owns every troop.** The editor on a player's game makes each edit there and sends it to the server,
   which checks that the troop is that player's and makes the same edit. The server then sends the changed troops back
   to the players.
-- **The campaign's shared state stays shared:** item unlocks and stocks, and the shared skill points pool. The server
-  keeps them and sends them to every player.
+- **Item unlocks and stocks are shared as the host chooses** (Unlock Sharing (Co-op), under Equipment Unlocks):
+  by the whole server (the default), by clan, or by player. The server keeps them and sends each player theirs.
+  Changing the choice mid-campaign loses no unlock.
+- **Players can share a clan.** Only the clan's leader edits its troops and acquires its doctrines; other members see
+  the editor's buttons greyed out.
 - **The server's Retinues settings apply** to every player for the session, and the universal editor is off.
 - **Each player clan has its own doctrines.** Feats are tracked on the server, and a troop library import is checked
   and charged there.

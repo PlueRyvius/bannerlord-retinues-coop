@@ -124,8 +124,9 @@ namespace Retinues.Domain
         }
 
         /// <summary>
-        /// True if the hero may edit the troops of the faction: their own clan, or the
-        /// kingdom they rule.
+        /// True if the hero may edit the troops of the faction: the clan they lead, or the
+        /// kingdom they rule. In co-op several players can share a clan; only its leader edits
+        /// its troops and acquires its doctrines.
         /// </summary>
         public static bool CanEdit(Hero hero, IFaction faction)
         {
@@ -134,7 +135,7 @@ namespace Retinues.Domain
 
             return faction switch
             {
-                Clan clan => clan == hero.Clan && IsOwnerClan(clan),
+                Clan clan => clan == hero.Clan && clan.Leader == hero && IsOwnerClan(clan),
                 Kingdom kingdom => kingdom.Leader == hero && IsOwnerKingdom(kingdom),
                 _ => false,
             };

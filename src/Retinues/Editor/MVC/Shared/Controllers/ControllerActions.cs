@@ -51,6 +51,12 @@ namespace Retinues.Editor.MVC.Shared.Controllers
         /// <summary>The hook, or null (single player).</summary>
         public static IRelay Relay;
 
+        /// <summary>
+        /// Optional gate a multiplayer integration sets: a reason an action is not allowed on this
+        /// game (it greys the button out with that reason), or null. Null gate: single player.
+        /// </summary>
+        public static Func<IControllerAction, TextObject> Gate;
+
         private static readonly Dictionary<string, IControllerAction> ByName = new(
             StringComparer.Ordinal
         );
