@@ -63,6 +63,7 @@ namespace Retinues.Compatibility.Coop
             {
                 CoopRecruits.EnsurePatched();
                 CoopFeats.EnsurePatched();
+                CoopJoinUnlock.Tick();
             }
 
             if (_sessionTick != null)
