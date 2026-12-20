@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Retinues.Behaviors.Presets;
+using Retinues.Behaviors.Retinues;
 using Retinues.Behaviors.Troops;
 using Retinues.Domain;
 using Retinues.Framework.Runtime;
@@ -9,7 +10,7 @@ using TaleWorlds.Engine;
 namespace Retinues.Compatibility.Coop
 {
     /// <summary>
-    /// Server: unlocks clan and kingdom troops for players who join a running campaign. Single player unlocks at
+    /// Server: unlocks clan and kingdom troops, and creates the default retinues, for players who join a running campaign. Single player unlocks at
     /// character creation and game load, but a Coop player's hero appears after the server has loaded, so with
     /// "Always Unlocked" (Freeform) their clan never got its troops until something else (a fief) triggered it.
     /// </summary>
@@ -46,8 +47,14 @@ namespace Retinues.Compatibility.Coop
             }
 
             // Unlocking skips any faction that already has its troops, so this is safe for everyone.
-            if (joined)
-                TroopUnlockerBehavior.TryUnlockNow(fromBootstrap: true);
+            if (!joined)
+                return;
+
+            TroopUnlockerBehavior.TryUnlockNow(fromBootstrap: true);
+
+            // The default retinues come at character creation and game load too; both skip any that exist.
+            if (RetinuesBehavior.TryGetInstance(out var retinues))
+                retinues.EnsureDefaultRetinuesForPlayers();
         }
     }
 }
