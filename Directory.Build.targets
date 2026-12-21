@@ -73,6 +73,19 @@
           DestinationFiles="@(_OutFiles->'$(DeployDir)bin\Win64_Shipping_Server\%(RecursiveDir)%(Filename)%(Extension)')"
           SkipUnchangedFiles="true"
           OverwriteReadOnlyFiles="true" />
+    <!-- The server bin also carries UIExtenderEx, which Retinues.dll references and which no server ships:
+         without it the engine cannot read Retinues.dll's types and the server exits. LGPL-3.0, shipped
+         unmodified with its licence. Retinues.ServerBoot's resolver finds it here first. -->
+    <ItemGroup>
+      <_ServerThirdParty Include="$(ReferenceRoot)\Bannerlord.UIExtenderEx.dll" />
+      <_ServerThirdParty Include="$(RepoRoot)tpl\server-thirdparty\*.txt" />
+    </ItemGroup>
+    <Error Condition="!Exists('$(ReferenceRoot)\Bannerlord.UIExtenderEx.dll')"
+           Text="$(ReferenceRoot)\Bannerlord.UIExtenderEx.dll is missing; the server build needs it (see BUILD.md)." />
+    <Copy SourceFiles="@(_ServerThirdParty)"
+          DestinationFolder="$(DeployDir)bin\Win64_Shipping_Server\"
+          SkipUnchangedFiles="true"
+          OverwriteReadOnlyFiles="true" />
 
     <!-- 2) Copy ./xml/** into ModuleData/ -->
     <ItemGroup>

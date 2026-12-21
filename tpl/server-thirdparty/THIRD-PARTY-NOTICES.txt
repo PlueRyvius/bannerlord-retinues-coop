@@ -1,0 +1,13 @@
+Third-party files in this folder (bin/Win64_Shipping_Server)
+
+Bannerlord.UIExtenderEx.dll (version 3.0.3)
+  Copyright (c) BUTR (Bannerlord's Unofficial Tools & Resources).
+  Licensed under the GNU Lesser General Public License v3.0:
+  see Bannerlord.UIExtenderEx.LICENSE.txt and GPL-3.0.txt.
+  Source: https://github.com/BUTR/Bannerlord.UIExtenderEx
+  Shipped unmodified. You may replace it with any compatible build of the same library.
+
+Why it is here: Retinues.dll references UIExtenderEx. A Coop dedicated server loads only each module's
+bin/Win64_Shipping_Server, and the UIExtenderEx module ships no server build, so the engine cannot read
+Retinues.dll's types and the server exits. Retinues.ServerBoot looks in this folder first. On the server the
+library's code is only read, never started: UIExtenderEx's own SubModule does not run there.
