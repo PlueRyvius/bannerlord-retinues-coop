@@ -28,6 +28,8 @@ namespace Retinues.ServerBoot
     /// loaded correctly" and the server exits.
     /// On the server, this looks for a missing assembly in every module's Win64_Shipping_Server folder (Coop's
     /// carries the TaleWorlds UI DLLs), then in every module's Win64_Shipping_Client folder.
+    /// Retinues ships Bannerlord.UIExtenderEx.dll in its own Win64_Shipping_Server folder, searched first, because
+    /// a server set up by hand often has the UIExtenderEx module's folder with no DLLs in it.
     /// </summary>
     public static class ServerAssemblyResolver
     {
@@ -109,8 +111,26 @@ namespace Retinues.ServerBoot
                         Debug.Print("[Retinues] could not load " + path + ": " + e.Message);
                     }
                 }
+                Debug.Print(
+                    "[Retinues] could not find "
+                        + name
+                        + ".dll in "
+                        + SearchDirs().Count
+                        + " module bin folders. If the server then stops loading Retinues, install the mod that"
+                        + " provides it in the game, or copy the DLL into Modules\\Retinues\\bin\\Win64_Shipping_Server."
+                );
                 return null;
             }
+        }
+
+        private static int CoopRank(string folder)
+        {
+            var name = Path.GetFileName(folder);
+            if (string.Equals(name, "Coop", StringComparison.OrdinalIgnoreCase))
+                return 0;
+            if (string.Equals(name, "CoopNightly", StringComparison.OrdinalIgnoreCase))
+                return 1;
+            return 2;
         }
 
         private static List<string> SearchDirs()
@@ -129,7 +149,17 @@ namespace Retinues.ServerBoot
                 if (!Directory.Exists(modules))
                     return _searchDirs;
                 var folders = Directory.GetDirectories(modules);
-                Array.Sort(folders, StringComparer.OrdinalIgnoreCase);
+                // Coop's folders first, then the rest by name. Coop's server loads its own copies of shared DLLs
+                // (0Harmony, for one) from its folder later; if Retinues had already loaded a copy of the same
+                // name from another module, Coop's load fails with "Assembly with same name is already loaded".
+                Array.Sort(
+                    folders,
+                    (a, b) =>
+                    {
+                        var byCoop = CoopRank(a).CompareTo(CoopRank(b));
+                        return byCoop != 0 ? byCoop : StringComparer.OrdinalIgnoreCase.Compare(a, b);
+                    }
+                );
                 foreach (var bin in new[] { "Win64_Shipping_Server", "Win64_Shipping_Client" })
                 {
                     foreach (var folder in folders)
