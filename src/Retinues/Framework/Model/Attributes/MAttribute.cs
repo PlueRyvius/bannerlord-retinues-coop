@@ -59,7 +59,31 @@ namespace Retinues.Framework.Model.Attributes
             if (markDirty)
                 Touch();
 
+            // A value equal to the current one is not set again. The attribute still counts as
+            // set (dirty), so edited troops stay edited. Applying a co-op snapshot sets every
+            // attribute of every troop it applies; on a player's game Bannerlord Coop logs an
+            // error for each set of a property the server owns (culture, race, formation...),
+            // hundreds per session, even when nothing changed (report tp1g-x47q-b3qz-d1zq).
+            if (IsUnchanged(value))
+                return;
+
             _setter(value);
+        }
+
+        /// <summary>
+        /// True when <paramref name="value"/> equals what the attribute holds now. False when the
+        /// getter fails, so the setter still runs.
+        /// </summary>
+        bool IsUnchanged(T value)
+        {
+            try
+            {
+                return EqualityComparer<T>.Default.Equals(_getter(), value);
+            }
+            catch
+            {
+                return false;
+            }
         }
 
         /// <summary>
