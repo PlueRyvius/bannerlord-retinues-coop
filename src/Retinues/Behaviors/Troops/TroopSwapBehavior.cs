@@ -1,5 +1,6 @@
 using Retinues.Behaviors.Doctrines.Catalogs;
 using Retinues.Behaviors.Doctrines.Definitions;
+using Retinues.Domain;
 using Retinues.Domain.Parties.Wrappers;
 using Retinues.Framework.Behaviors;
 using Retinues.Settings;
@@ -66,10 +67,12 @@ namespace Retinues.Behaviors.Troops
 
             // AI "Everywhere": convert a non-player clan's lord-party recruits into that clan's own
             // custom troops, wherever they were recruited. SwapTroops() resolves the party's own clan
-            // via GetSwapTargetFaction and no-ops for clans that have no custom troops.
+            // via GetSwapTargetFaction and no-ops for clans that have no custom troops. A human
+            // player's own party is left alone: in Coop it is not the server's main party, and this
+            // swapped a player's culture troops into their clan's (report tp1g-x47q-b3qz-d1zq).
             if (
                 party.IsLordParty
-                && !party.IsMainParty
+                && !TroopOwners.IsPlayerParty(party.Base)
                 && Configuration.AIClanTroopsAvailability.Value == Configuration.AITroopsMode.Everywhere
             )
                 party.SwapTroops();

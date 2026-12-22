@@ -266,7 +266,7 @@ namespace Retinues.Domain.Characters.Services.Cloning
         /// <summary>
         /// Detach the equipment roster from the character.
         /// </summary>
-        private static void DetachEquipmentRoster(WCharacter wc)
+        internal static void DetachEquipmentRoster(WCharacter wc)
         {
             if (wc == null)
                 return;

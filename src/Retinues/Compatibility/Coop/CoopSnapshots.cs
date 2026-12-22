@@ -350,8 +350,8 @@ namespace Retinues.Compatibility.Coop
             if (!string.IsNullOrEmpty(factionXml))
                 ServerXml[key] = factionXml;
 
-            // A troop that shares its skills with another (see CoopSkillContainers) would take
-            // that troop's skills when it is applied after this one: separate them first.
+            // A troop that shares its skills or equipment with another (see CoopSkillContainers) would take
+            // that troop's skills or gear when it is applied after this one: separate them first.
             var separated = CoopSkillContainers.Separate(ids.Select(WCharacter.Get));
 
             var changed = separated > 0;
