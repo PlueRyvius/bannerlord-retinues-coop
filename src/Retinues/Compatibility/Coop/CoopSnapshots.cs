@@ -152,8 +152,8 @@ namespace Retinues.Compatibility.Coop
         /// Every faction whose troops players' games need from the server: player-owned clans and
         /// kingdoms, and any other clan, kingdom or culture that holds custom troops (AI clans'
         /// House Guard / House Champion / King's Guard retinues, culture troops changed on the
-        /// server). A faction sent before stays in, so a player's game also learns when it drops
-        /// its last custom troop.
+        /// server, vanilla culture troops edited with Retinues). A faction sent before stays in, so
+        /// a player's game also learns when it drops its last custom troop.
         /// </summary>
         private static IEnumerable<IBaseFaction> SyncedFactions()
         {
@@ -185,18 +185,18 @@ namespace Retinues.Compatibility.Coop
             var key = KeyOf(faction);
             if (key == null || seen.Contains(key))
                 return false;
-            if (!LastSent.ContainsKey(key) && !HasCustomTroops(faction))
+            if (!LastSent.ContainsKey(key) && !HasSyncedTroops(faction))
                 return false;
             seen.Add(key);
             return true;
         }
 
-        private static bool HasCustomTroops(IBaseFaction faction)
+        private static bool HasSyncedTroops(IBaseFaction faction)
         {
             try
             {
                 foreach (var troop in faction.Troops)
-                    if (troop != null && !troop.IsHero && troop.IsCustom)
+                    if (Synced(troop))
                         return true;
             }
             catch (Exception e)
@@ -265,13 +265,22 @@ namespace Retinues.Compatibility.Coop
             root.Add(new XElement(name, new XCData(xml)));
         }
 
-        /// <summary>The faction's custom troops (not heroes, whom Coop syncs), with captains.</summary>
+        /// <summary>
+        /// Whether a troop goes in snapshots: every custom troop, and every vanilla troop changed by
+        /// Retinues (a culture tree edited with the universal editor, often in single player before
+        /// the save was hosted). Heroes are left out: Coop syncs them. A vanilla troop's edits are
+        /// in the save, but nothing else puts them back on a player's game that loses them.
+        /// </summary>
+        private static bool Synced(WCharacter troop) =>
+            troop != null && !troop.IsHero && (troop.IsCustom || troop.IsEdited);
+
+        /// <summary>The faction's synced troops (see <see cref="Synced"/>), with captains.</summary>
         private static IEnumerable<WCharacter> TroopsOf(IBaseFaction faction)
         {
             var seen = new HashSet<string>(StringComparer.Ordinal);
             foreach (var troop in faction.Troops)
             {
-                if (troop == null || troop.IsHero || !troop.IsCustom)
+                if (!Synced(troop))
                     continue;
 
                 if (seen.Add(troop.StringId))
@@ -341,8 +350,8 @@ namespace Retinues.Compatibility.Coop
             if (!string.IsNullOrEmpty(factionXml))
                 ServerXml[key] = factionXml;
 
-            // A troop that shares its skills with another (see CoopSkillContainers) would take
-            // that troop's skills when it is applied after this one: separate them first.
+            // A troop that shares its skills or equipment with another (see CoopSkillContainers) would take
+            // that troop's skills or gear when it is applied after this one: separate them first.
             var separated = CoopSkillContainers.Separate(ids.Select(WCharacter.Get));
 
             var changed = separated > 0;

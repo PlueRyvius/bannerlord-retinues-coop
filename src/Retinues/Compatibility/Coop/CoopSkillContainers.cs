@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -31,24 +32,67 @@ namespace Retinues.Compatibility.Coop
             BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public
         );
 
-        /// <summary>Separates the given troops' shared containers; returns how many it separated.</summary>
+        private static readonly FieldInfo RosterField = typeof(BasicCharacterObject).GetField(
+            "_equipmentRoster",
+            BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public
+        );
+
+        /// <summary>
+        /// Separates the given troops' shared skill containers and equipment rosters; returns how
+        /// many it separated. Equipment rosters are shared the same way (report
+        /// tp1g-x47q-b3qz-d1zq, reproduced by the harness suite retinues/clan-tree on 2026-12-22):
+        /// on a player's game each of a clan's troops still held its vanilla source's roster, so
+        /// applying the clan's troops dressed the vanilla tree in the clan's gear, and two clan
+        /// troops sharing a roster never matched the server, so every snapshot applied them again.
+        /// Separating before the first snapshot is applied leaves the vanilla troop's gear as it
+        /// was; a player's game rebuilt by a rejoin starts clean.
+        /// </summary>
         public static int Separate(IEnumerable<WCharacter> troops)
         {
-            if (!CoopState.IsClient || SkillsField == null)
+            if (!CoopState.IsClient)
                 return 0;
 
             var custom = troops.Where(t => t != null && t.IsCustom).ToList();
             if (custom.Count == 0)
                 return 0;
 
-            // How many characters hold each container (by identity).
-            var holders = new Dictionary<object, int>(ReferenceComparer.Instance);
             var characters = MBObjectManager.Instance?.GetObjectTypeList<CharacterObject>();
             if (characters == null)
                 return 0;
+
+            var separated = 0;
+            if (SkillsField != null)
+                separated += Separate(
+                    custom,
+                    characters,
+                    SkillsField,
+                    "skills",
+                    CharacterCloner.DetachSkillsContainer
+                );
+            if (RosterField != null)
+                separated += Separate(
+                    custom,
+                    characters,
+                    RosterField,
+                    "equipment",
+                    CharacterCloner.DetachEquipmentRoster
+                );
+            return separated;
+        }
+
+        private static int Separate(
+            List<WCharacter> custom,
+            IEnumerable<CharacterObject> characters,
+            FieldInfo field,
+            string what,
+            Action<WCharacter> detach
+        )
+        {
+            // How many characters hold each container (by identity).
+            var holders = new Dictionary<object, int>(ReferenceComparer.Instance);
             foreach (var character in characters)
             {
-                var container = SkillsField.GetValue(character);
+                var container = field.GetValue(character);
                 if (container == null)
                     continue;
                 holders.TryGetValue(container, out var n);
@@ -58,15 +102,15 @@ namespace Retinues.Compatibility.Coop
             var separated = 0;
             foreach (var troop in custom)
             {
-                var container = SkillsField.GetValue(troop.Base);
+                var container = field.GetValue(troop.Base);
                 if (container == null || !holders.TryGetValue(container, out var n) || n < 2)
                     continue;
 
-                CharacterCloner.DetachSkillsContainer(troop);
+                detach(troop);
                 holders[container] = n - 1;
                 separated++;
                 Log.Info(
-                    $"Co-op: {troop.StringId} shared its skills with {n - 1} other troop(s); separated."
+                    $"Co-op: {troop.StringId} shared its {what} with {n - 1} other troop(s); separated."
                 );
             }
             return separated;
