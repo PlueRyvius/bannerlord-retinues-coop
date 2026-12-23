@@ -336,3 +336,9 @@ Every gap in the audit is fixed or judged harmless. Feats that read the game's o
 - **Vassal clans:** a ruler cannot edit or create another clan's troops in Coop.
 - **Troops no player owns:** their timed work always advances.
 - **Clans shared by several players:** timed work and its messages follow the clan's leader only.
+- **Starter items:** a player who joins gets the full number of their own culture's items per slot, whatever is already
+  unlocked on the server; culture-neutral items only make up for a culture that has too few.
+- **New clan or kingdom troops:** the player who leads the clan or kingdom gets the single-player pop-up
+  (`CoopNotices.TroopsUnlocked`).
+- **Bugs single player has too** (kill credit, gear sets, 1.x migration order, donating retinues to an ally's garrison):
+  left as the original author has them.

@@ -6,6 +6,7 @@ using Retinues.Behaviors.Doctrines;
 using Retinues.Behaviors.Experience;
 using Retinues.Behaviors.Retinues;
 using Retinues.Behaviors.Staging;
+using Retinues.Behaviors.Troops;
 using Retinues.Behaviors.Unlocks;
 using Retinues.Domain.Equipments.Wrappers;
 using Retinues.Domain.Factions.Wrappers;
@@ -35,6 +36,7 @@ namespace Retinues.Compatibility.Coop
         private const string ItemsKind = "itemsUnlocked";
         private const string ProgressKind = "retinueProgress";
         private const string UnlockedKind = "retinueUnlocked";
+        private const string TroopsKind = "troopsUnlocked";
         private const string SkillPointsKind = "skillPoints";
         private const string FeatKind = "featCompleted";
         private const string EquippedKind = "itemEquipped";
@@ -84,6 +86,25 @@ namespace Retinues.Compatibility.Coop
         /// <summary>Server: a retinue the player's clan unlocked, for the new retinue pop-up.</summary>
         public static void RetinueUnlocked(Hero hero, string retinueId, string retinueName) =>
             Send(hero, UnlockedKind, retinueId, retinueName);
+
+        /// <summary>Server: clan or kingdom troops the player unlocked, for the new troops pop-up.</summary>
+        public static void TroopsUnlocked(
+            Hero hero,
+            bool isKingdom,
+            string factionName,
+            string troopId,
+            int count,
+            bool bannerHint
+        ) =>
+            Send(
+                hero,
+                TroopsKind,
+                isKingdom ? "1" : "0",
+                factionName,
+                troopId,
+                Int(count),
+                bannerHint ? "1" : "0"
+            );
 
         /// <summary>Server: skill points a troop (or, with no troop, the clan's pool) earned.</summary>
         public static void SkillPoints(Hero hero, string troopName, int points) =>
@@ -152,6 +173,15 @@ namespace Retinues.Compatibility.Coop
                     break;
                 case UnlockedKind when f.Length >= 4:
                     RetinuesBehavior.ShowUnlockedPopup(f[2], f[3]);
+                    break;
+                case TroopsKind when f.Length >= 7:
+                    TroopUnlockerBehavior.ShowUnlockPopupFromServer(
+                        f[2] == "1",
+                        f[3],
+                        f[4],
+                        ParseInt(f[5]),
+                        f[6] == "1"
+                    );
                     break;
                 case SkillPointsKind when f.Length >= 4:
                     SkillPointExperienceGain.ShowPoints(f[2], ParseInt(f[3]));

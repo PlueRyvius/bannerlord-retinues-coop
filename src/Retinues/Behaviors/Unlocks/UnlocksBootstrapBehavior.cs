@@ -115,9 +115,9 @@ namespace Retinues.Behaviors.Unlocks
 
         /// <summary>
         /// Co-op server: the starter items for a player who joined the running campaign, from their own culture, run
-        /// as that player so they land in the pool the Unlock Sharing setting gives them. Only that culture's (and
-        /// culture-neutral) unlocked items count toward the per-slot target, so a player of another culture than the
-        /// server's still gets their own culture's starter gear. Safe to repeat: a slot at its target gets nothing.
+        /// as that player so they land in the pool the Unlock Sharing setting gives them. Each slot
+        /// is filled to its target from that culture's items alone, whatever else is unlocked on the server; where the
+        /// culture has too few, culture-neutral items make up the rest. Safe to repeat: a slot at its target gets nothing.
         /// </summary>
         internal static void EnsureStarterUnlocksForJoinedPlayer(WCulture culture) =>
             EnsureStarterUnlocks(culture, ownCultureOnly: true);
@@ -143,6 +143,21 @@ namespace Retinues.Behaviors.Unlocks
             for (int i = 0; i < StarterSlots.Length; i++)
             {
                 var slot = StarterSlots[i];
+
+                if (ownCultureOnly)
+                {
+                    int own = WItem
+                        .GetUnlockedItems(slot)
+                        .Count(it => it.Culture?.Base == culture.Base);
+                    totalUnlocked += UnlockRandomMissingForSlot(
+                        picker: picker,
+                        culture: culture,
+                        slot: slot,
+                        missing: targetPerSlot - own,
+                        maxTier: maxTier,
+                        acceptNeutralCulture: false
+                    );
+                }
 
                 int alreadyUnlocked = ownCultureOnly
                     ? WItem
@@ -176,7 +191,8 @@ namespace Retinues.Behaviors.Unlocks
             WCulture culture,
             EquipmentIndex slot,
             int missing,
-            int maxTier
+            int maxTier,
+            bool acceptNeutralCulture = true
         )
         {
             if (picker?.Base == null)
@@ -201,7 +217,7 @@ namespace Retinues.Behaviors.Unlocks
                     minTier: 0,
                     maxTier: maxTier,
                     acceptableCultures: culture != null ? [culture] : null,
-                    acceptNeutralCulture: true,
+                    acceptNeutralCulture: acceptNeutralCulture,
                     requireSkillForItem: true,
                     itemFilter: it => it != null && !it.IsUnlocked && !seen.Contains(it.StringId)
                 );
