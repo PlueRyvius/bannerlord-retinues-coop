@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
+using Retinues.Compatibility.Coop;
 using Retinues.Domain.Characters.Helpers;
 using Retinues.Domain.Characters.Wrappers;
 using Retinues.Domain.Factions.Wrappers;
@@ -64,6 +66,9 @@ namespace Retinues.Editor.MVC.Shared.Services.Appearance
 
         /// <summary>
         /// Determines if the given appearance parameters can be rendered.
+        /// The co-op server draws nothing, and the player's game has already built the model before
+        /// sending the edit, so there a template is enough: a failure to build a view model on a
+        /// headless server must not refuse the player's edit.
         /// </summary>
         public static bool CanRender(WCulture culture, bool isFemale, int race)
         {
@@ -78,10 +83,12 @@ namespace Retinues.Editor.MVC.Shared.Services.Appearance
                 return false;
             }
 
+            if (CoopState.IsServerProcess)
+                return true;
+
             try
             {
-                var vm = new CharacterViewModel(CharacterViewModel.StanceTypes.None);
-                vm.FillFrom(template.Base, seed: 0);
+                BuildModel(template);
 
                 _renderableCache[key] = true;
                 return true;
@@ -92,6 +99,17 @@ namespace Retinues.Editor.MVC.Shared.Services.Appearance
                 _renderableCache[key] = false;
                 return false;
             }
+        }
+
+        /// <summary>
+        /// Builds the character's view model, as the editor shows it. Kept out of the caller so the
+        /// game's interface assembly is only needed where a model is built.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static void BuildModel(WCharacter template)
+        {
+            var vm = new CharacterViewModel(CharacterViewModel.StanceTypes.None);
+            vm.FillFrom(template.Base, seed: 0);
         }
 
         /// <summary>

@@ -35,18 +35,22 @@ namespace Retinues.Compatibility
                 if (!TryGetConfiguration(out var clans, out var factions))
                     return ATCRecruitRole.None;
 
+                // The co-op server makes every offer, and there ATC's "player" is the server's own hero:
+                // a player's clan is an ordinary clan to it. Read the offer the same way on a player's
+                // game, or its recruit menu and the server take one slot for different troops.
+                bool offersMadeHere = !Coop.CoopState.IsClient;
                 var ownerClan = recruiter != null ? recruiter.Party?.Owner?.Clan : settlement.OwnerClan;
-                string clanId = ownerClan != null && ownerClan == Clan.PlayerClan
+                string clanId = offersMadeHere && ownerClan != null && ownerClan == Clan.PlayerClan
                     ? "player_clan" : ownerClan?.StringId;
                 var faction = recruiter != null ? recruiter.MapFaction : notable?.MapFaction ?? settlement.MapFaction;
-                var player = Hero.MainHero;
+                var player = offersMadeHere ? Hero.MainHero : null;
                 // ATC uses the settlement owner's faction for the player-faction special case.
                 var playerFaction = recruiter != null ? recruiter.MapFaction : settlement.Owner?.MapFaction;
                 string factionId = player != null && playerFaction != null
                     && playerFaction == player.MapFaction && playerFaction.Leader == player
                         ? "player_faction" : faction?.StringId;
                 string recruitType = recruiter == null ? null
-                    : ownerClan != null && ownerClan == Clan.PlayerClan ? "player_clan" : "default";
+                    : offersMadeHere && ownerClan != null && ownerClan == Clan.PlayerClan ? "player_clan" : "default";
                 var config = SelectCulture(clans, factions, clanId, factionId, settlement.Culture.StringId);
                 return Classify(config, troop, CharacterObject.Find, recruitType,
                     settlement.Culture.BasicTroop, settlement.Culture.EliteBasicTroop);
