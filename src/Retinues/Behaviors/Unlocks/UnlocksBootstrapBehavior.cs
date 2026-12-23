@@ -110,7 +110,19 @@ namespace Retinues.Behaviors.Unlocks
         /// <summary>
         /// Ensures a baseline set of unlocked starter items exist for the given culture.
         /// </summary>
-        private static void EnsureStarterUnlocks(WCulture culture)
+        private static void EnsureStarterUnlocks(WCulture culture) =>
+            EnsureStarterUnlocks(culture, ownCultureOnly: false);
+
+        /// <summary>
+        /// Co-op server: the starter items for a player who joined the running campaign, from their own culture, run
+        /// as that player so they land in the pool the Unlock Sharing setting gives them. Only that culture's (and
+        /// culture-neutral) unlocked items count toward the per-slot target, so a player of another culture than the
+        /// server's still gets their own culture's starter gear. Safe to repeat: a slot at its target gets nothing.
+        /// </summary>
+        internal static void EnsureStarterUnlocksForJoinedPlayer(WCulture culture) =>
+            EnsureStarterUnlocks(culture, ownCultureOnly: true);
+
+        private static void EnsureStarterUnlocks(WCulture culture, bool ownCultureOnly)
         {
             if (culture?.Base == null)
                 return;
@@ -132,7 +144,11 @@ namespace Retinues.Behaviors.Unlocks
             {
                 var slot = StarterSlots[i];
 
-                int alreadyUnlocked = WItem.GetUnlockedItems(slot).Count();
+                int alreadyUnlocked = ownCultureOnly
+                    ? WItem
+                        .GetUnlockedItems(slot)
+                        .Count(it => it.Culture?.Base == null || it.Culture.Base == culture.Base)
+                    : WItem.GetUnlockedItems(slot).Count();
                 int missing = Math.Max(0, targetPerSlot - alreadyUnlocked);
 
                 if (missing <= 0)

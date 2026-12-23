@@ -64,6 +64,7 @@ namespace Retinues.Compatibility.Coop
                 CoopRecruits.EnsurePatched();
                 CoopFeats.EnsurePatched();
                 CoopBattles.EnsurePatched();
+                CoopJoinUnlock.Tick();
             }
             else if (CoopState.IsClient)
                 CoopCaptains.EnsurePatched(); // Players' games: captains in battles.
