@@ -292,6 +292,19 @@ namespace Retinues.Editor.MVC.Common.TopPanel.Controllers
         /// </summary>
         private static void PromptInitializeClanTroops(WClan clan, WHero hero, WKingdom kingdom)
         {
+            // Co-op: the server owns every troop and lets a player edit only the clan they lead, so
+            // troops made here would exist on this game alone.
+            if (Compatibility.Coop.CoopState.IsClient)
+            {
+                Compatibility.Coop.CoopBridge.Notify(
+                    L.S(
+                        "coop_own_troops_only",
+                        "In co-op you can edit only your clan's troops, and your kingdom's as its ruler."
+                    )
+                );
+                return;
+            }
+
             // Kingdom troops are considered available when the feature is enabled AND roots exist.
             bool kingdomTroopsEnabled =
                 Configuration.KingdomTroopsUnlock.Value != Configuration.TroopsUnlockMode.Disabled;

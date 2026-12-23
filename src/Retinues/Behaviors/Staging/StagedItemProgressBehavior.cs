@@ -1,5 +1,4 @@
 using System;
-using Retinues.Domain;
 using Retinues.Domain.Characters.Wrappers;
 using Retinues.Domain.Equipments.Models;
 using Retinues.Domain.Equipments.Wrappers;
@@ -7,6 +6,7 @@ using Retinues.Framework.Behaviors;
 using Retinues.Interface.Services;
 using Retinues.Settings;
 using Retinues.Utilities;
+using TaleWorlds.CampaignSystem;
 using TaleWorlds.Library;
 
 namespace Retinues.Behaviors.Staging
@@ -23,10 +23,8 @@ namespace Retinues.Behaviors.Staging
         /// </summary>
         protected override void OnHourlyTick()
         {
-            if (
-                !Configuration.EquippingProgressesWhileTravelling
-                && Player.CurrentSettlement == null
-            )
+            var sites = new StagedWorkSites(Configuration.EquippingProgressesWhileTravelling);
+            if (sites.AllIdle)
                 return;
 
             float timeMult = Configuration.EquipTimeMultiplier;
@@ -47,6 +45,13 @@ namespace Retinues.Behaviors.Staging
                 if (list == null || list.Count == 0)
                     continue;
 
+                if (!list.Exists(e => e != null && e.HasAnyStagedItems()))
+                    continue;
+
+                var owner = StagedWorkSites.OwnerOf(wc);
+                if (!sites.Advances(owner))
+                    continue;
+
                 for (int i = 0; i < list.Count; i++)
                 {
                     var me = list[i];
@@ -59,13 +64,7 @@ namespace Retinues.Behaviors.Staging
                     changed |= AdvanceEquipment(me, progressDelta, timeMult, item =>
                     {
                         if (item != null)
-                        {
-                            Notifications.Message(
-                                L.T("staged_item_equipped", "{TROOP} finished equipping {ITEM}.")
-                                    .SetTextVariable("TROOP", wc.Name?.ToString() ?? wc.StringId)
-                                    .SetTextVariable("ITEM", item.Name ?? item.StringId)
-                            );
-                        }
+                            Announce(owner, wc.Name?.ToString() ?? wc.StringId, item);
                     });
                 }
             }
@@ -73,6 +72,26 @@ namespace Retinues.Behaviors.Staging
             if (changed)
                 Log.Debug("Applied staged equipment changes.");
         }
+
+        /// <summary>
+        /// Tells the player a troop finished equipping an item. The co-op server has no screen: the
+        /// message goes to the game of the player who owns the troop, if one does.
+        /// </summary>
+        private static void Announce(Hero owner, string troopName, WItem item)
+        {
+            if (Compatibility.Coop.CoopState.IsServerProcess)
+                Compatibility.Coop.CoopNotices.ItemEquipped(owner, troopName, item);
+            else
+                ShowEquipped(troopName, item.Name ?? item.StringId);
+        }
+
+        /// <summary>Shows the finished equipping message.</summary>
+        internal static void ShowEquipped(string troopName, string itemName) =>
+            Notifications.Message(
+                L.T("staged_item_equipped", "{TROOP} finished equipping {ITEM}.")
+                    .SetTextVariable("TROOP", troopName)
+                    .SetTextVariable("ITEM", itemName)
+            );
 
         internal static bool AdvanceEquipment(
             MEquipment equipment, float hours, float timeMultiplier, Action<WItem> onEquipped = null

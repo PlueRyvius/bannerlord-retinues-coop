@@ -175,6 +175,14 @@ namespace Retinues.Editor.MVC.Pages.Character.Controllers
 
         private static void DecreaseWithWarning(SkillObject skill)
         {
+            // Co-op server: whether the warning was shown, and its answer, are the player's game's.
+            if (Inquiries.ReplayOptionalConfirm() is { } confirmed)
+            {
+                if (confirmed)
+                    ChangeSkill(skill, -1);
+                return;
+            }
+
             if (ShouldShowDecreaseWarning(skill) && !_decreaseWarningShown)
             {
                 _decreaseWarningShown = true;

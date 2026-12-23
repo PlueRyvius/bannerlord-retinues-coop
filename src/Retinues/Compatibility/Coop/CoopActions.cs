@@ -97,7 +97,39 @@ namespace Retinues.Compatibility.Coop
             "DeleteLibraryItem",
             "EditLibraryItem",
             "ExportNpcCharactersMod",
+            "OpenManual",
+            "SetShowCrafted",
         };
+
+        /// <summary>
+        /// Edits that in preview mode change only the previewed copy of the equipment.
+        /// </summary>
+        private static readonly HashSet<string> Previewed = new(StringComparer.Ordinal)
+        {
+            "EquipItem",
+            "UnequipItem",
+            PasteAction,
+        };
+
+        private const string CaptainModeAction = "ToggleCaptainMode";
+
+        /// <summary>
+        /// Player's game: whether the action, as the editor stands now, changes only what this game
+        /// shows. Captain mode makes a captain when the troop has none; otherwise it only switches
+        /// between the troop and its captain.
+        /// </summary>
+        private static bool StaysHere(IControllerAction action)
+        {
+            if (Local.Contains(action.Name))
+                return true;
+
+            if (Previewed.Contains(action.Name))
+                return PreviewController.IsPreviewing;
+
+            return action.Name == CaptainModeAction
+                && EditorState.Instance?.Character is { } troop
+                && (troop.IsCaptain || troop.HasCaptain);
+        }
 
         // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ //
         //                     Player's game                      //
@@ -110,7 +142,7 @@ namespace Retinues.Compatibility.Coop
         /// </summary>
         internal static TextObject Gate(IControllerAction action)
         {
-            if (!CoopState.IsClient || action == null || Local.Contains(action.Name))
+            if (!CoopState.IsClient || action == null || StaysHere(action))
                 return null;
 
             var hero = Hero.MainHero;
@@ -137,7 +169,7 @@ namespace Retinues.Compatibility.Coop
             public bool TryBegin(IControllerAction action, object arg, out IDisposable scope)
             {
                 scope = null;
-                if (!CoopState.IsClient || Local.Contains(action.Name))
+                if (!CoopState.IsClient || StaysHere(action))
                     return true;
 
                 if (Off.Contains(action.Name))
@@ -197,8 +229,12 @@ namespace Retinues.Compatibility.Coop
                 context.Add(encoded);
                 var name = action.Name;
                 scope = Inquiries.Record(answers =>
-                    CoopBridge.Send(name, [.. context, .. answers])
-                );
+                {
+                    // A cancelled pop-up changed nothing here, so nothing goes to the server, which
+                    // might not ask (an item now in stock needs no purchase) and go ahead.
+                    if (!Inquiries.IsCancelled(answers))
+                        CoopBridge.Send(name, [.. context, .. answers]);
+                });
                 return true;
             }
         }
@@ -336,15 +372,21 @@ namespace Retinues.Compatibility.Coop
                     return (false, reason.ToString());
 
                 bool ok;
+                bool missed;
                 using (InputHelper.Force(Math.Max(1, ParseInt(a[5], 1))))
                 using (Inquiries.Replay(a.Skip(AnswersStart)))
+                {
                     ok = action.Execute(arg);
+                    missed = Inquiries.ReplayMissedAnswer;
+                }
 
                 var refused = isImport ? ImportRules.TakeRefusal() : null;
                 if (refused != null)
                     return (false, refused.ToString());
 
-                if (!ok)
+                // A question the player's game did not ask counts as cancelled: the edit it made is not
+                // made here, so its game must take the server's troops back.
+                if (!ok || missed)
                     return (false, L.S("coop_edit_not_made", "The server did not make that edit."));
             }
 

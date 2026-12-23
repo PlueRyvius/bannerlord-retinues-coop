@@ -3,10 +3,14 @@ using System.Globalization;
 using Retinues.Behaviors.Doctrines;
 using Retinues.Behaviors.Experience;
 using Retinues.Behaviors.Retinues;
+using Retinues.Behaviors.Staging;
+using Retinues.Domain.Equipments.Wrappers;
 using Retinues.Domain.Factions.Wrappers;
 using Retinues.Framework.Runtime;
 using Retinues.Utilities;
 using TaleWorlds.CampaignSystem;
+using TaleWorlds.Core;
+using TaleWorlds.ObjectSystem;
 
 namespace Retinues.Compatibility.Coop
 {
@@ -26,6 +30,8 @@ namespace Retinues.Compatibility.Coop
         private const string UnlockedKind = "retinueUnlocked";
         private const string SkillPointsKind = "skillPoints";
         private const string FeatKind = "featCompleted";
+        private const string EquippedKind = "itemEquipped";
+        private const string TrainedKind = "skillTrained";
 
         // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ //
         //                         Server                         //
@@ -50,6 +56,18 @@ namespace Retinues.Compatibility.Coop
 
         /// <summary>Server: a feat the player's clan completed, for the feat notice.</summary>
         public static void FeatCompleted(Hero hero, string featId) => Send(hero, FeatKind, featId);
+
+        /// <summary>Server: a troop finished equipping an item (timed equipping).</summary>
+        public static void ItemEquipped(Hero hero, string troopName, WItem item) =>
+            Send(hero, EquippedKind, troopName, item.StringId, item.Name);
+
+        /// <summary>Server: a troop finished training a skill point (timed training).</summary>
+        public static void SkillTrained(
+            Hero hero,
+            string troopName,
+            SkillObject skill,
+            int value
+        ) => Send(hero, TrainedKind, troopName, skill?.StringId, Int(value));
 
         private static void Send(Hero hero, string kind, params string[] fields)
         {
@@ -98,6 +116,16 @@ namespace Retinues.Compatibility.Coop
                     break;
                 case FeatKind when f.Length >= 3:
                     DoctrinesBehavior.ShowFeatCompleted(f[2]);
+                    break;
+                case EquippedKind when f.Length >= 5:
+                    StagedItemProgressBehavior.ShowEquipped(f[2], WItem.Get(f[3])?.Name ?? f[4]);
+                    break;
+                case TrainedKind when f.Length >= 5:
+                    StagedSkillProgressBehavior.ShowTrained(
+                        f[2],
+                        MBObjectManager.Instance?.GetObject<SkillObject>(f[3]),
+                        ParseInt(f[4])
+                    );
                     break;
                 default:
                     Log.Debug($"Co-op: ignored notice '{f[1]}'.");
