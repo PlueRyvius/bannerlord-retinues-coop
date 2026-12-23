@@ -330,3 +330,9 @@ diagnostics and migration shims.
 ### What's next
 
 Every gap in the audit is fixed or judged harmless. Feats that read the game's own player (`Clan.PlayerClan`, `Hero.MainHero`) instead of `Player` are wrong on the server: check new feats for that.
+
+### Decided by the maintainer (2026-12-22)
+
+- **Vassal clans:** a ruler cannot edit or create another clan's troops in Coop.
+- **Troops no player owns:** their timed work always advances.
+- **Clans shared by several players:** timed work and its messages follow the clan's leader only.
