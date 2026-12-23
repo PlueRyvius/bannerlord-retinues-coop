@@ -1968,6 +1968,38 @@
     "TR": null
   },
   {
+    "id": "ret_coop_no_troops_own_clan",
+    "EN": "{CLAN} has no custom troops yet. In co-op the server creates them when your clan unlocks them.",
+    "FR": null,
+    "BR": null,
+    "CNs": null,
+    "CNt": null,
+    "DE": null,
+    "IT": null,
+    "JP": null,
+    "KO": null,
+    "PL": null,
+    "RU": null,
+    "SP": null,
+    "TR": null
+  },
+  {
+    "id": "ret_coop_no_troops_vassal_clan",
+    "EN": "{CLAN} has no custom troops. In co-op a ruler cannot create troops for another clan.",
+    "FR": null,
+    "BR": null,
+    "CNs": null,
+    "CNt": null,
+    "DE": null,
+    "IT": null,
+    "JP": null,
+    "KO": null,
+    "PL": null,
+    "RU": null,
+    "SP": null,
+    "TR": null
+  },
+  {
     "id": "ret_coop_not_on_server",
     "EN": "That is not done on the server.",
     "FR": null,
@@ -2001,7 +2033,7 @@
   },
   {
     "id": "ret_coop_own_troops_only",
-    "EN": "In co-op you can edit only your clan's troops, and your kingdom's as its ruler.",
+    "EN": "In co-op you can edit only the troops of the clan you lead, and your kingdom's as its ruler.",
     "FR": null,
     "BR": null,
     "CNs": null,

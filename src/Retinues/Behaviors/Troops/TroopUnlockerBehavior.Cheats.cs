@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Retinues.Compatibility.Coop;
 using Retinues.Domain;
 using TaleWorlds.Library;
 
@@ -6,6 +7,9 @@ namespace Retinues.Behaviors.Troops
 {
     public sealed partial class TroopUnlockerBehavior
     {
+        private const string ServerOnly =
+            "In co-op only the server makes troops: run this command there.";
+
         [CommandLineFunctionality.CommandLineArgumentFunction("unlock_clan_troops", "retinues")]
         public static string UnlockClanTroopsCommand(List<string> args)
         {
@@ -15,6 +19,9 @@ namespace Retinues.Behaviors.Troops
 
             if (clan.RootBasic != null && clan.RootElite != null)
                 return "Player clan troops are already unlocked.";
+
+            if (CoopState.IsClient)
+                return ServerOnly;
 
             UnlockFactionTroops(clan, label: "clan", fromBootstrap: false);
             return "Player clan troops unlocked.";
@@ -29,6 +36,9 @@ namespace Retinues.Behaviors.Troops
 
             if (kingdom.RootBasic != null && kingdom.RootElite != null)
                 return "Player kingdom troops are already unlocked.";
+
+            if (CoopState.IsClient)
+                return ServerOnly;
 
             UnlockFactionTroops(kingdom, label: "kingdom", fromBootstrap: false);
             return "Player kingdom troops unlocked.";

@@ -116,6 +116,12 @@ namespace Retinues.Compatibility.Coop
             var hero = Hero.MainHero;
             switch (EditorState.Instance?.Faction)
             {
+                // A ruler can look at a vassal clan's troops, but not change them.
+                case WClan c when c.Base != null && hero != null && c.Base != hero.Clan:
+                    return L.T(
+                        "coop_own_troops_only",
+                        "In co-op you can edit only the troops of the clan you lead, and your kingdom's as its ruler."
+                    );
                 case WClan c when c.Base != null && hero != null && c.Base.Leader != hero:
                     return L.T(
                         "coop_clan_leader_only",
@@ -156,6 +162,14 @@ namespace Retinues.Compatibility.Coop
                     return false;
                 }
 
+                // The editor skips an action's reasons while no troop is selected, the gate too.
+                var gated = Gate(action);
+                if (gated != null)
+                {
+                    CoopBridge.Notify(gated.ToString());
+                    return false;
+                }
+
                 if (!CoopBridge.Ready || CoopBridge.SendAction == null)
                 {
                     CoopBridge.Notify(
@@ -173,7 +187,7 @@ namespace Retinues.Compatibility.Coop
                     CoopBridge.Notify(
                         L.S(
                             "coop_own_troops_only",
-                            "In co-op you can edit only your clan's troops, and your kingdom's as its ruler."
+                            "In co-op you can edit only the troops of the clan you lead, and your kingdom's as its ruler."
                         )
                     );
                     return false;

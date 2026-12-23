@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Retinues.Behaviors.Troops;
+using Retinues.Compatibility.Coop;
 using Retinues.Domain;
 using Retinues.Domain.Characters.Wrappers;
 using Retinues.Domain.Factions;
@@ -279,11 +280,40 @@ namespace Retinues.Editor.MVC.Common.TopPanel.Controllers
 
             if (clan.RootBasic == null && clan.RootElite == null)
             {
+                // A co-op player's game must not make troops: the server would not have them.
+                if (CoopState.IsClient)
+                {
+                    ExplainNoClanTroopsInCoop(clan, hero);
+                    return;
+                }
+
                 PromptInitializeClanTroops(clan, hero, kingdom);
                 return;
             }
 
             ApplyClanPlayerDirect(clan, kingdom);
+        }
+
+        /// <summary>
+        /// Co-op player's game: says why the clan's troops cannot be created from here.
+        /// </summary>
+        private static void ExplainNoClanTroopsInCoop(WClan clan, WHero hero)
+        {
+            var isOwnClan = clan.Base == hero.Base.Clan;
+            var description = isOwnClan
+                ? L.T(
+                    "coop_no_troops_own_clan",
+                    "{CLAN} has no custom troops yet. In co-op the server creates them when your clan unlocks them."
+                )
+                : L.T(
+                    "coop_no_troops_vassal_clan",
+                    "{CLAN} has no custom troops. In co-op a ruler cannot create troops for another clan."
+                );
+
+            Inquiries.Popup(
+                title: L.T("init_clan_troops_title", "No Custom Troops"),
+                description: description.SetTextVariable("CLAN", clan.Name)
+            );
         }
 
         /// <summary>

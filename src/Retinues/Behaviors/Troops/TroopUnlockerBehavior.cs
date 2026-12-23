@@ -1,6 +1,7 @@
 using Retinues.Domain;
 using Retinues.Framework.Behaviors;
 using Retinues.Settings;
+using TaleWorlds.CampaignSystem;
 
 namespace Retinues.Behaviors.Troops
 {
@@ -13,6 +14,8 @@ namespace Retinues.Behaviors.Troops
         {
             ConfigurationManager.OptionChanged -= OnOptionChanged;
             ConfigurationManager.OptionChanged += OnOptionChanged;
+
+            CampaignEvents.RulingClanChanged.AddNonSerializedListener(this, OnRulingClanChanged);
         }
 
         private void OnOptionChanged(string key, object value)
