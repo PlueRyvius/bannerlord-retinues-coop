@@ -371,6 +371,12 @@
       id="ret_coop_kingdom_ruler_only"
       text="Only the kingdom&apos;s ruler can change its troops." />
     <string
+      id="ret_coop_no_troops_own_clan"
+      text="{CLAN} has no custom troops yet. In co-op the server creates them when your clan unlocks them." />
+    <string
+      id="ret_coop_no_troops_vassal_clan"
+      text="{CLAN} has no custom troops. In co-op a ruler cannot create troops for another clan." />
+    <string
       id="ret_coop_not_on_server"
       text="That is not done on the server." />
     <string
@@ -378,7 +384,7 @@
       text="The server has not accepted Retinues on this game yet; troop edits are off." />
     <string
       id="ret_coop_own_troops_only"
-      text="In co-op you can edit only your clan&apos;s troops, and your kingdom&apos;s as its ruler." />
+      text="In co-op you can edit only the troops of the clan you lead, and your kingdom&apos;s as its ruler." />
     <string
       id="ret_coop_presets_host"
       text="In co-op the host sets the rules: presets are applied on the server, from the host&apos;s launcher." />
