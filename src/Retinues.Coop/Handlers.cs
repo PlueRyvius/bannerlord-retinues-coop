@@ -93,6 +93,16 @@ namespace Retinues.Coop.Handlers
             this.network = network;
             CoopBridge.SessionEnded(); // a fresh session starts from nothing
             CoopBridge.ApplyForcedSettings();
+            CoopCaptains.IdOf = troop =>
+                ContainerProvider.TryResolve<IObjectManager>(out var objects)
+                && objects.TryGetId(troop, out var id)
+                    ? id
+                    : null;
+            CoopCaptains.TroopOf = id =>
+                ContainerProvider.TryResolve<IObjectManager>(out var objects)
+                && objects.TryGetObject<CharacterObject>(id, out var troop)
+                    ? troop
+                    : null;
             broker.Subscribe<CampaignReady>(HandleCampaignReady);
             broker.Subscribe<RtHelloReply>(HandleHelloReply);
             broker.Subscribe<RtActionResult>(HandleActionResult);

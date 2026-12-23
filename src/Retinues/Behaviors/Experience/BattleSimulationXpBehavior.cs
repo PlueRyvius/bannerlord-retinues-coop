@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Retinues.Compatibility.Coop;
 using Retinues.Domain;
 using Retinues.Domain.Characters.Wrappers;
 using Retinues.Domain.Events.Models;
@@ -50,6 +51,22 @@ namespace Retinues.Behaviors.Experience
                 StartFor(mapEvent, null);
                 return;
             }
+            foreach (var hero in TroopOwners.PlayerHeroes)
+                using (Player.ActAs(hero))
+                    StartFor(mapEvent, hero);
+        }
+
+        /// <summary>
+        /// Co-op server: Coop starts the event with the player's party alone and adds the other
+        /// side afterwards, so the line-up is taken again as parties join, until the rounds start.
+        /// Single player's event starts with both sides in, and nothing changes there.
+        /// </summary>
+        protected override void OnPartyAddedToMapEvent(WParty party)
+        {
+            var me = party?.Base?.MapEvent;
+            if (!TroopOwners.IsMultiplayer || me == null || CoopBattles.IsSimulated(me))
+                return;
+            var mapEvent = new MMapEvent(me);
             foreach (var hero in TroopOwners.PlayerHeroes)
                 using (Player.ActAs(hero))
                     StartFor(mapEvent, hero);
@@ -169,7 +186,7 @@ namespace Retinues.Behaviors.Experience
 
             // Manual player battles award XP through the mission AddXpToTroopAtIndex hook; only handle
             // simulated (auto-resolve) outcomes here so we never double-count.
-            if (snap.MainPartyInvolved && !me.IsPlayerSimulation)
+            if (snap.MainPartyInvolved && !CoopBattles.IsSimulated(me))
                 return;
 
             float budget = snap.EnemyBudgetUnits * XpPerTier;

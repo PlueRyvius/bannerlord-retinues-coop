@@ -3,9 +3,11 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using HarmonyLib;
+using Retinues.Domain;
 using Retinues.Domain.Characters.Wrappers;
 using Retinues.Utilities;
 using TaleWorlds.CampaignSystem;
+using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.MountAndBlade;
 
 namespace Retinues.Behaviors.Agents.Patches
@@ -47,6 +49,11 @@ namespace Retinues.Behaviors.Agents.Patches
             }
         }
 
+        private static bool IsPlayersTroop(Agent agent) =>
+            TroopOwners.IsMultiplayer
+            && agent.Origin?.BattleCombatant is PartyBase party
+            && TroopOwners.IsPlayerParty(party.MobileParty);
+
         private static void ProcessTeam(Team team)
         {
             try
@@ -82,6 +89,10 @@ namespace Retinues.Behaviors.Agents.Patches
 
                         var wc = WCharacter.Get(co);
                         if (wc == null || !wc.IsRetinue)
+                            continue;
+
+                        // Co-op: another player's troops are on a team this game calls AI.
+                        if (IsPlayersTroop(agent))
                             continue;
 
                         toMove.Add(agent);
