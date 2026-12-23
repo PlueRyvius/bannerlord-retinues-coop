@@ -357,7 +357,7 @@ namespace Retinues.Compatibility.Coop
                 var victimParty = PartyOf(mapEvent, victimSide, hit.Victim, null);
 
                 var state = AgentState.Unconscious;
-                var key = (victimParty, hit.Victim);
+                var key = (victimParty, InRoster(hit.Victim));
                 if (victimParty != null && dead.TryGetValue(key, out var left) && left > 0)
                 {
                     dead[key] = left - 1;
@@ -479,6 +479,12 @@ namespace Retinues.Compatibility.Coop
         private static IEnumerable<PartyBase> PartiesOf(MapEvent mapEvent) =>
             MapEventParties(mapEvent).Select(p => p.Party);
 
+        /// <summary>The troop a party's roster holds for a fighter: a captain is there as its base troop.</summary>
+        private static CharacterObject InRoster(CharacterObject character) =>
+            character == null || character.IsHero
+                ? character
+                : WCharacter.Get(character)?.NonVariantBase()?.Base ?? character;
+
         private static bool Has(MapEventParty p, CharacterObject character) =>
             p.Party.MemberRoster?.Contains(character) == true
             || p.DiedInBattle?.Contains(character) == true
@@ -491,6 +497,7 @@ namespace Retinues.Compatibility.Coop
             Hero commander
         )
         {
+            character = InRoster(character);
             var commanderParty = commander?.PartyBelongedTo?.Party;
             if (commanderParty != null && commanderParty.MapEvent == mapEvent)
                 return commanderParty.Side;
@@ -516,6 +523,7 @@ namespace Retinues.Compatibility.Coop
             if (parties == null)
                 return null;
 
+            character = InRoster(character);
             var commanderParty = commander?.PartyBelongedTo?.Party;
             MapEventParty found = null;
             foreach (var p in parties)
