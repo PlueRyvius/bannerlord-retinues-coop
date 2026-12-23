@@ -186,8 +186,24 @@ namespace Retinues.Compatibility.Coop
         //                     Player's game                      //
         // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ //
 
-        /// <summary>Player's game: sends progress earned here to the server.</summary>
-        internal static void Report(
+        /// <summary>
+        /// Player's game: the server unlocked these items for this player this way, so their
+        /// announcement says so when the items arrive.
+        /// </summary>
+        internal static void Expect(
+            ItemUnlockNotifier.UnlockMethod method,
+            IEnumerable<string> itemIds
+        )
+        {
+            foreach (var id in itemIds)
+                if (!string.IsNullOrEmpty(id))
+                    Reported[id] = method;
+        }
+
+        /// <summary>
+        /// Player's game: sends progress earned here to the server. False if nothing was sent.
+        /// </summary>
+        internal static bool Report(
             ItemUnlockNotifier.UnlockMethod method,
             IReadOnlyList<(WItem Item, int Amount)> progress
         )
@@ -198,7 +214,7 @@ namespace Retinues.Compatibility.Coop
                 Log.Debug(
                     $"Co-op: {method} progress not sent; the server has not accepted this game."
                 );
-                return;
+                return false;
             }
 
             var args = new List<string> { method.ToString() };
@@ -212,8 +228,11 @@ namespace Retinues.Compatibility.Coop
                 Reported[item.StringId] = method;
             }
 
-            if (args.Count > 1)
-                CoopBridge.Send(ReportOp, args);
+            if (args.Count <= 1)
+                return false;
+
+            CoopBridge.Send(ReportOp, args);
+            return true;
         }
 
         /// <summary>Relayed op: a player's game unlocked a culture's vassal reward items (args: the culture id).</summary>

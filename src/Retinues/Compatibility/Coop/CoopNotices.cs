@@ -1,12 +1,18 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using Retinues.Behaviors.Doctrines;
 using Retinues.Behaviors.Experience;
 using Retinues.Behaviors.Retinues;
+using Retinues.Behaviors.Unlocks;
+using Retinues.Domain.Equipments.Wrappers;
 using Retinues.Domain.Factions.Wrappers;
 using Retinues.Framework.Runtime;
 using Retinues.Utilities;
 using TaleWorlds.CampaignSystem;
+using TaleWorlds.CampaignSystem.Settlements;
+using TaleWorlds.CampaignSystem.Settlements.Workshops;
 
 namespace Retinues.Compatibility.Coop
 {
@@ -22,6 +28,8 @@ namespace Retinues.Compatibility.Coop
         /// <summary>The snapshot key notices travel under (no faction has it).</summary>
         public const string Key = "retinues:notice";
 
+        private const string WorkshopsKind = "workshopsStarted";
+        private const string ItemsKind = "itemsUnlocked";
         private const string ProgressKind = "retinueProgress";
         private const string UnlockedKind = "retinueUnlocked";
         private const string SkillPointsKind = "skillPoints";
@@ -30,6 +38,34 @@ namespace Retinues.Compatibility.Coop
         // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ //
         //                         Server                         //
         // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ //
+
+        /// <summary>
+        /// Server: the player's workshops that started work on an item, for the workshops notice
+        /// (fields: workshop type id, settlement id and item id, for each).
+        /// </summary>
+        public static void WorkshopsStarted(
+            Hero hero,
+            IEnumerable<ItemUnlockNotifier.WorkshopStartInfo> starts
+        ) =>
+            Send(
+                hero,
+                WorkshopsKind,
+                [
+                    .. starts.SelectMany(s =>
+                        new[] { s.WorkshopTypeId, s.SettlementId, s.Item?.StringId }
+                    ),
+                ]
+            );
+
+        /// <summary>
+        /// Server: how items were unlocked for the player (fields: the method, then item ids). The
+        /// items themselves, and their announcement, come with <see cref="CoopItems"/>.
+        /// </summary>
+        public static void ItemsUnlocked(
+            Hero hero,
+            ItemUnlockNotifier.UnlockMethod method,
+            IEnumerable<WItem> items
+        ) => Send(hero, ItemsKind, [method.ToString(), .. items.Select(i => i.StringId)]);
 
         /// <summary>Server: progress toward a culture's retinue, for the player's message log.</summary>
         public static void RetinueProgress(
@@ -82,6 +118,13 @@ namespace Retinues.Compatibility.Coop
 
             switch (f[1])
             {
+                case WorkshopsKind when f.Length >= 5:
+                    ShowWorkshopsStarted(f);
+                    break;
+                case ItemsKind when f.Length >= 4:
+                    if (Enum.TryParse(f[2], out ItemUnlockNotifier.UnlockMethod method))
+                        CoopItems.Expect(method, f.Skip(3));
+                    break;
                 case ProgressKind when f.Length >= 6:
                     RetinuesBehavior.ShowProgress(
                         WCulture.Get(f[2]),
@@ -103,6 +146,21 @@ namespace Retinues.Compatibility.Coop
                     Log.Debug($"Co-op: ignored notice '{f[1]}'.");
                     break;
             }
+        }
+
+        private static void ShowWorkshopsStarted(string[] f)
+        {
+            var starts = new List<ItemUnlockNotifier.WorkshopStartInfo>();
+            for (int i = 2; i + 2 < f.Length; i += 3)
+                starts.Add(
+                    new ItemUnlockNotifier.WorkshopStartInfo
+                    {
+                        WorkshopTypeName = WorkshopType.Find(f[i])?.Name?.ToString(),
+                        SettlementName = Settlement.Find(f[i + 1])?.Name?.ToString(),
+                        Item = WItem.Get(f[i + 2]),
+                    }
+                );
+            ItemUnlockNotifier.WorkshopsStarted(starts);
         }
 
         private static string Clean(string text) =>

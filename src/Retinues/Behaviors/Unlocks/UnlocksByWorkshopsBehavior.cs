@@ -308,6 +308,8 @@ namespace Retinues.Behaviors.Unlocks
                     WorkshopTypeName = typeName,
                     SettlementName = townName,
                     Item = next,
+                    WorkshopTypeId = w.WorkshopType?.StringId,
+                    SettlementId = w.Settlement?.StringId,
                 }
             );
 

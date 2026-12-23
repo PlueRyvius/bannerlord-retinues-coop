@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Retinues.Compatibility.Coop;
+using Retinues.Domain;
 using Retinues.Domain.Equipments.Wrappers;
 using Retinues.Framework.Runtime;
 using Retinues.Interface.Services;
@@ -33,6 +35,10 @@ namespace Retinues.Behaviors.Unlocks
             public string WorkshopTypeName;
             public string SettlementName;
             public WItem Item;
+
+            /// <summary>The ids a co-op player's game finds its own names by.</summary>
+            public string WorkshopTypeId;
+            public string SettlementId;
         }
 
         /// <summary>
@@ -60,6 +66,14 @@ namespace Retinues.Behaviors.Unlocks
 
             if (unique.Count == 0)
                 return;
+
+            // The co-op server has no screen: the player's game announces the unlock when the items
+            // arrive, and this tells it how they were unlocked.
+            if (CoopState.IsServerProcess)
+            {
+                CoopNotices.ItemsUnlocked(Player.ActingHero, method, unique);
+                return;
+            }
 
             var names = unique.Select(s => s.Name).Where(s => !string.IsNullOrEmpty(s)).ToList();
             if (names.Count == 0)
@@ -182,6 +196,13 @@ namespace Retinues.Behaviors.Unlocks
 
             if (distinct.Count == 0)
                 return;
+
+            // The co-op server has no screen: the workshops' owner is told on their own game.
+            if (CoopState.IsServerProcess)
+            {
+                CoopNotices.WorkshopsStarted(Player.ActingHero, distinct);
+                return;
+            }
 
             var title = L.T("workshop_unlock_start_title", "Workshops");
 
