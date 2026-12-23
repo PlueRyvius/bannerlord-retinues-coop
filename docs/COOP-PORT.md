@@ -340,5 +340,8 @@ Every gap in the audit is fixed or judged harmless. Feats that read the game's o
   unlocked on the server; culture-neutral items only make up for a culture that has too few.
 - **New clan or kingdom troops:** the player who leads the clan or kingdom gets the single-player pop-up
   (`CoopNotices.TroopsUnlocked`).
-- **Bugs single player has too** (kill credit, gear sets, 1.x migration order, donating retinues to an ally's garrison):
+- **Kill credit** (single player too): kills by the player's own troops counted as an ally's, so they gave no item
+  unlocks, and some doctrine feats and Immortals never saw those troops. Fixed in `MAgent.ResolvePartyBase`. Suite
+  `retinues/kill-unlocks`.
+- **Bugs single player has too** (gear sets, 1.x migration order, donating retinues to an ally's garrison):
   left as the original author has them.

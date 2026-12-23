@@ -184,17 +184,10 @@ namespace Retinues.Domain.Events.Models
         /// <summary>
         /// Resolve the PartyBase from an agent origin.
         /// </summary>
-        static PartyBase ResolvePartyBase(Agent agent)
-        {
-            var origin = agent?.Origin;
-            if (origin == null)
-                return null;
-
-            if (origin is PartyAgentOrigin pao)
-                return pao.Party;
-
-            return null;
-        }
+        static PartyBase ResolvePartyBase(Agent agent) =>
+            // Every campaign origin names its party here: the game's battles use
+            // PartyGroupAgentOrigin, other missions PartyAgentOrigin, and Bannerlord Coop its own.
+            agent?.Origin?.BattleCombatant as PartyBase;
 
         /// <summary>
         /// Find the map event side that contains the agent's party.
