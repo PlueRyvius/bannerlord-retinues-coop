@@ -90,13 +90,24 @@ namespace Retinues
 
                 // Legacy save migration shims (must be registered before
                 // BehaviorManager so SyncData is populated in time).
-                LegacyMigrationRegistrar.Register(cs);
+                // On a co-op server the coordinator is added after the others, so that it runs
+                // before them (listeners run last added first). Otherwise AI clans' retinues and
+                // the clan's own trees are made first, on the stubs the old save's troops still
+                // use, and the server's world ends up with the players' troops in AI clans.
+                var migrateFirst = Compatibility.Coop.CoopState.IsServerProcess;
+                var migration = LegacyMigrationRegistrar.Register(
+                    cs,
+                    deferCoordinator: migrateFirst
+                );
 
                 // Core Retinues behaviors (auto-discovered).
                 BehaviorManager.RegisterCampaignBehaviors(cs);
 
                 // Interops: add behaviors for mod compatibility.
                 InteropsManager.RegisterBehaviors(cs);
+
+                if (migrateFirst)
+                    cs.AddBehavior(migration);
 
                 // Add upstream recruitment model wrapper.
                 // This must be done after other mods have added their models.
