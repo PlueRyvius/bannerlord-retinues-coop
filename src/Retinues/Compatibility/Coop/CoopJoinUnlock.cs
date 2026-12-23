@@ -19,12 +19,14 @@ namespace Retinues.Compatibility.Coop
     internal static class CoopJoinUnlock
     {
         private static readonly HashSet<string> _seen = [];
+        private static readonly Dictionary<string, float> _mismatchSince = [];
         private static float _next;
 
         [StaticClearAction]
         internal static void Clear()
         {
             _seen.Clear();
+            _mismatchSince.Clear();
             _next = 0f;
         }
 
@@ -44,7 +46,18 @@ namespace Retinues.Compatibility.Coop
                 // Wait for the player's clan: Coop sets it up a moment after the hero.
                 if (hero?.Clan == null)
                     continue;
-                if (_seen.Add(hero.StringId))
+                // And for its culture: the new clan can show another culture than the one the player chose for a
+                // moment, and troops unlocked then would be built from it (unlocking skips a clan that has troops).
+                // A clan that keeps another culture (an imported hero's) goes ahead after 20 s.
+                if (hero.Culture != null && hero.Clan.Culture != hero.Culture)
+                {
+                    if (!_mismatchSince.TryGetValue(hero.StringId, out var since))
+                        _mismatchSince[hero.StringId] = since = now;
+                    if (now - since < 20f)
+                        continue;
+                }
+                // Keyed by clan and culture too, so a later change runs the setup again (each part skips what exists).
+                if (_seen.Add($"{hero.StringId}|{hero.Clan.StringId}|{hero.Clan.Culture?.StringId}"))
                     joined.Add(hero);
             }
 
