@@ -557,6 +557,16 @@ namespace Retinues.Compatibility.Coop
                 if (state?.Faction == null || state.Faction.StringId != faction.StringId)
                     return;
 
+                // A captain made here may have taken another stub than the server's: move the
+                // selection to the server's one, or every edit of it would be refused.
+                var selected = state.Character;
+                if (
+                    selected?.IsCaptain == true
+                    && selected.CaptainBase is { } owner
+                    && owner.Captain?.StringId != selected.StringId
+                )
+                    state.Character = owner.Captain ?? owner;
+
                 EventManager.Fire(UIEvent.Faction);
             }
             catch (Exception e)

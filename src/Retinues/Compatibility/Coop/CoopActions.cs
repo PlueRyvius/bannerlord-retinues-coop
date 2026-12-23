@@ -295,7 +295,7 @@ namespace Retinues.Compatibility.Coop
             if (!string.IsNullOrEmpty(a[2]))
             {
                 character = WCharacter.Get(a[2]);
-                if (character == null || !faction.Troops.Any(t => t?.StringId == a[2]))
+                if (!IsTroopOf(faction, character))
                     return (
                         false,
                         L.S("coop_troop_not_yours", "That troop is not one of yours on the server.")
@@ -350,6 +350,27 @@ namespace Retinues.Compatibility.Coop
 
             CoopSnapshots.MarkChanged(faction);
             return (true, null);
+        }
+
+        /// <summary>
+        /// Whether a troop is one of the faction's. A captain variant is in no roster, so it
+        /// counts when it is the captain of a troop that is.
+        /// </summary>
+        private static bool IsTroopOf(IBaseFaction faction, WCharacter troop)
+        {
+            if (troop == null)
+                return false;
+
+            var id = troop.StringId;
+            if (troop.IsCaptain)
+            {
+                var owner = troop.CaptainBase;
+                if (owner == null || owner.Captain?.StringId != id)
+                    return false;
+                id = owner.StringId;
+            }
+
+            return faction.Troops.Any(t => t?.StringId == id);
         }
 
         // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ //
