@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Retinues.Behaviors.Unlocks;
+using Retinues.Compatibility.Coop;
 using Retinues.Domain;
 using Retinues.Domain.Characters.Wrappers;
 using Retinues.Domain.Equipments.Wrappers;
@@ -145,6 +146,14 @@ namespace Retinues.Behaviors.Troops
         {
             if (faction?.MapFaction == null)
                 return;
+
+            // In co-op only the server makes troops, and sends them here. Troops made on a
+            // player's game would exist nowhere else.
+            if (CoopState.IsClient)
+            {
+                Log.Warning($"Co-op: not making {label} troops for '{faction.Name}' on this game.");
+                return;
+            }
 
             var culture = faction.Culture;
             if (culture?.Base == null)

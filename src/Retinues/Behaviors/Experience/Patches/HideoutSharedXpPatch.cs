@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Reflection;
 using HarmonyLib;
 using Helpers;
+using Retinues.Compatibility.Coop;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.CampaignBehaviors;
 using TaleWorlds.CampaignSystem.Party;
@@ -45,7 +46,7 @@ namespace Retinues.Behaviors.Experience.Patches
         internal static int GetSkillPointXp(PartyBase party, CharacterObject troop, int xp, int stackSize)
         {
             if (party == null || party != _sharedXpParty
-                || party.MapEvent?.IsHideoutBattle != true || party.MapEvent.IsPlayerSimulation)
+                || party.MapEvent?.IsHideoutBattle != true || CoopBattles.IsSimulated(party.MapEvent))
                 return xp;
 
             if (xp <= 0 || stackSize <= 0)
@@ -57,6 +58,13 @@ namespace Retinues.Behaviors.Experience.Patches
             {
                 if (battleParty.Party != party || battleParty.Troops == null)
                     continue;
+
+                // A co-op server allocates no troops: the players' games spawn them.
+                if (CoopBattles.Fielded(battleParty, troop) is { } fielded)
+                {
+                    participating += fielded;
+                    continue;
+                }
 
                 foreach (var soldier in battleParty.Troops)
                 {

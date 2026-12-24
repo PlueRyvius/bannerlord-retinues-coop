@@ -304,6 +304,19 @@ sent.
 | A8 | Ruler capture ("reveal the secrets"): the conversation runs on the player's game and unlocked the culture's vassal reward items there only; the server's next item sync locked them again. | Fixed: `VassalRewardSecretsPatch.UnlockVassalRewards` also relays `coop.vassalSecrets`, and the server unlocks them. Suite `retinues/vassal-secrets`. |
 | A9 | `RetinueAIUpgradeFilterPatch` treats every party but `PartyBase.MainParty` as AI; on the server that includes players' parties. | Harmless: the auto upgrader must never turn players' troops into retinues; players convert on their own party screen. |
 | A10 | Retinues patched `VillagerPartyComponent.CreateVillagerParty` and `MilitiaPartyComponent.CreateMilitiaParty` with Harmony postfixes. Their small constructors got inlined into the patched copies, skipping Coop's constructor patches, so Coop never registered the new component: 528 "Failed to get network handle" errors in one run, and players' games showed new villager parties as "unnamedMobileParty". | Fixed: the swap runs on `CampaignEvents.MobilePartyCreated` (`TroopSwapBehavior.OnMobilePartyCreated`), and the two patches are gone. Same save, 5 days, new villagers spawned near Danustica: 235 nameless parties before, 0 after; 0 without Retinues. Suite `world/party-names`. |
+| A11 | `TroopUnlockerBehavior` unlocks clan and kingdom troops at character creation, game load, a new fief or kingdom, or a settings change. A Coop player's hero appears after the server has loaded, so with "Always Unlocked" (Freeform) set before launch their clan never got troops. | Fixed: `CoopJoinUnlock` runs the unlock on the server when a new player's hero (with its clan) appears. Probe on EtherCat: AlwaysUnlocked in the server settings.ini before launch, a fresh player joins, `retinues.ensureTroops` on the player; failed before, passes after. |
+| A12 | The server checked an edited troop against the faction's rosters, and a captain variant is in none, so it refused every edit of a captain ("That troop is not one of yours on the server"): enabling it, its gear, its skills. Also, the player's game and the server could make the captain from different stubs, leaving the editor on one the server does not know. | Fixed: a captain counts as the faction's when it is the captain of a troop that is (`CoopActions.IsTroopOf`), and a snapshot moves the editor to the server's captain. Suite `retinues/captains`. |
+| A13 | Timed work (training, equipping) went by the server's own hero: work of a player's troops did not follow that player's visits to a town. | Fixed: `StagedWorkSites` follows the owning player, and `CoopNotices` tells their game. Suites `retinues/timed-work`, `retinues/timed-work-two`. |
+| A14 | Editor buttons that only change this game's view (preview, manual, crafted filter, showing an existing captain) were sent to the server, and edits cancelled in a pop-up were sent too. | Fixed: they stay on the player's game (`CoopActions`). Suite `retinues/editor-local-state`. |
+| A15 | A player crowned during a session got no kingdom troops, and a ruler or player could create clan troops on their own game only. | Fixed: a new ruler gets kingdom troops from the server; troop creation from a player's game is blocked with a message. Suites `retinues/kingdom-crown`, `retinues/kingdom-ruler`, `retinues/kingdom-vassal-clan`. |
+| A16 | Coop spawns battle troops itself, so captains never appeared; auto-resolved battles and shared hideouts gave no troop XP; other players' retinues could join the bodyguard formation. | Fixed: `CoopCaptains`, `CoopBattles`. Suites `retinues/captains-battle`, `retinues/auto-resolve-xp`. Two players in one battle and hideouts are not tested. |
+| A17 | Workshop unlock notices were raised on the server, which has no screen. | Fixed: `CoopNotices` sends them to the owner's game, and battle results on a player's game list the items its kills unlock. Suites `retinues/workshops`, `retinues/workshops-sharing`, `retinues/kill-unlocks`. |
+| A18 | 1.x saves were migrated after AI clans got their retinues, so an AI clan could take a player's troops. | Fixed on the server: migration runs first. Suites `retinues/migrate-hosted`, `retinues/migrate-fork`. Single player has the same order and is unchanged. |
+| A19 | Moving retinues between parties, and the retinue cap, are decided on the player's party screen; the server applies the result without rechecking. | No change. Suite `retinues/retinue-transfer`. |
+| A20 | The server built a character model to accept a species change, and a failure was remembered until restart. | Fixed: the server checks only for a matching template troop. Suite `retinues/species` (needs TAOM). |
+| A21 | War Sails (mariner, naval set). | No change needed from reading. Suite `retinues/war-sails` (needs War Sails). |
+| A22 | Adonnay's Troop Changer: a player's game read its own clan as ATC's `player_clan`, so an offer could differ from the server's. | Fixed: read as the server does; `player_clan` and `player_faction` rules do not apply to Coop players. Not tested with ATC. |
+| A23 | Whether an upgrade into a mounted retinue takes a horse: a player's game worked it out itself and could disagree with the server. | Fixed: the server works it out before each send; players' games keep its answer. Suite `retinues/kingdom-ruler`. |
 
 **Covered:** troops of player-owned clans and kingdoms (`CoopSnapshots`, `CoopPending`); editor edits in Player mode
 (`CoopActions`); skill-point pools (`CoopPool`); doctrines and feats (`CoopDoctrines`, `CoopFeats`, including battle
@@ -311,10 +324,25 @@ feats and Immortals); item unlocks and stocks (`CoopItems`, `CoopDiscardPatch`);
 (`CoopRecruits`); notices (`CoopNotices`); Coop's empty equipment rosters and shared skill containers
 (`CoopRosterPatch`, `CoopSkillContainers`).
 
-**Harmless:** mission-local code (spawn resolver, formations, captains, bodyguards, health and morale bonuses, combat
+**Harmless:** mission-local code (spawn resolver, formations, health and morale bonuses, combat
 and battle reports); party-screen patches the server repeats; local caches, version and dependency checks, save
 diagnostics and migration shims.
 
 ### What's next
 
 Every gap in the audit is fixed or judged harmless. Feats that read the game's own player (`Clan.PlayerClan`, `Hero.MainHero`) instead of `Player` are wrong on the server: check new feats for that.
+
+### Decided by the maintainer (2026-12-22)
+
+- **Vassal clans:** a ruler cannot edit or create another clan's troops in Coop.
+- **Troops no player owns:** their timed work always advances.
+- **Clans shared by several players:** timed work and its messages follow the clan's leader only.
+- **Starter items:** a player who joins gets the full number of their own culture's items per slot, whatever is already
+  unlocked on the server; culture-neutral items only make up for a culture that has too few.
+- **New clan or kingdom troops:** the player who leads the clan or kingdom gets the single-player pop-up
+  (`CoopNotices.TroopsUnlocked`).
+- **Kill credit** (single player too): kills by the player's own troops counted as an ally's, so they gave no item
+  unlocks, and some doctrine feats and Immortals never saw those troops. Fixed in `MAgent.ResolvePartyBase`. Suite
+  `retinues/kill-unlocks`.
+- **Bugs single player has too** (gear sets, 1.x migration order, donating retinues to an ally's garrison):
+  left as the original author has them.

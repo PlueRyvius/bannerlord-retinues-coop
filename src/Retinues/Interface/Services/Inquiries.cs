@@ -564,6 +564,29 @@ namespace Retinues.Interface.Services
         private static Queue<string> _replay;
 
         /// <summary>
+        /// While replaying: a pop-up asked something the recording has no answer for, so the action
+        /// went another way here than where it was recorded.
+        /// </summary>
+        public static bool ReplayMissedAnswer => _replayMissed;
+
+        [ThreadStatic]
+        private static bool _replayMissed;
+
+        /// <summary>
+        /// While replaying, whether to go on past a question that is asked only sometimes, such as a
+        /// once-per-page warning: the recording decides, not what this game remembers. No answer
+        /// means the question was not asked there. Null when not replaying.
+        /// </summary>
+        public static bool? ReplayOptionalConfirm() =>
+            _replay == null ? null : _replay.Count == 0 || _replay.Dequeue() == "y";
+
+        /// <summary>
+        /// Whether recorded answers end in a cancelled pop-up, after which an action does nothing.
+        /// </summary>
+        public static bool IsCancelled(IReadOnlyList<string> answers) =>
+            answers != null && answers.Count > 0 && answers[answers.Count - 1] == "n";
+
+        /// <summary>
         /// Records the answers to the pop-ups opened inside the returned scope, and to pop-ups
         /// those answers open in turn. <paramref name="onDone"/> runs once the scope is disposed
         /// and every recorded pop-up has been answered; a pop-up closed without any answer leaves
@@ -589,6 +612,7 @@ namespace Retinues.Interface.Services
         {
             var previous = _replay;
             _replay = new Queue<string>(answers ?? []);
+            _replayMissed = false;
             return new Scope(() => _replay = previous);
         }
 
@@ -598,6 +622,8 @@ namespace Retinues.Interface.Services
             if (_replay == null)
                 return false;
 
+            if (_replay.Count == 0)
+                _replayMissed = true;
             answer = _replay.Count > 0 ? _replay.Dequeue() ?? "n" : "n";
             return true;
         }

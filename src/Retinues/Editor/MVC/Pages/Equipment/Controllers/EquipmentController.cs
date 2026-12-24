@@ -548,14 +548,26 @@ namespace Retinues.Editor.MVC.Pages.Equipment.Controllers
                     .SetTextVariable("UNIT_NAME", character.Name.ToString()),
                 onConfirm: () =>
                 {
-                    var c = State.Character;
-                    var created = MEquipment.Create(c, civilian: civilian);
-                    c.EquipmentRoster.Add(created);
-                    var refreshed = GetEquipments(civilian).FirstOrDefault();
-                    applySelection(refreshed ?? created);
+                    if (CreateFirstSet.Execute(civilian))
+                        applySelection(GetEquipments(civilian).FirstOrDefault());
                 }
             );
         }
+
+        /// <summary>
+        /// Creates an empty set of a kind the troop has none of. An action of its own, so a co-op
+        /// player's game relays it to the server.
+        /// </summary>
+        public static ControllerAction<bool> CreateFirstSet { get; } =
+            Action<bool>("CreateFirstSet")
+                .AddCondition(civilian =>
+                    State.Character.IsHero == false && GetEquipments(civilian).Count == 0
+                )
+                .ExecuteWith(civilian =>
+                {
+                    var c = State.Character;
+                    c.EquipmentRoster.Add(MEquipment.Create(c, civilian: civilian));
+                });
 
         /// <summary>
         /// Implementation for creating a new equipment set (with copy/empty choice).

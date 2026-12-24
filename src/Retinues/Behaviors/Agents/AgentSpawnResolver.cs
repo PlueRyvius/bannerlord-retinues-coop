@@ -149,7 +149,13 @@ namespace Retinues.Behaviors.Agents
             if (ratio <= 0f)
                 return;
 
-            bool spawnAsOpposite = MBRandom.RandomFloat < ratio;
+            // Co-op: every player's game spawns its own copy of the troop. Its seed is the same on
+            // all of them, so rolling on it gives the soldier one gender everywhere.
+            float roll =
+                Domain.TroopOwners.IsMultiplayer && data.AgentOrigin != null
+                    ? (float)new Random(data.AgentOrigin.UniqueSeed).NextDouble()
+                    : MBRandom.RandomFloat;
+            bool spawnAsOpposite = roll < ratio;
             bool isFemale = spawnAsOpposite ? !wc.IsFemale : wc.IsFemale;
 
             data.IsFemale(isFemale);

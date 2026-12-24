@@ -12,7 +12,16 @@ namespace Retinues.Migration
     /// </summary>
     internal static class LegacyMigrationRegistrar
     {
-        internal static void Register(CampaignGameStarter starter)
+        /// <summary>
+        /// Adds the shims and the coordinator. Campaign events call the listener added last first, so
+        /// a coordinator added here runs after every other behavior's <c>OnGameLoadFinished</c>.
+        /// With <paramref name="deferCoordinator"/> it is not added; the caller adds the returned
+        /// coordinator after the other behaviors, and it runs before them.
+        /// </summary>
+        internal static LegacyMigrationCoordinator Register(
+            CampaignGameStarter starter,
+            bool deferCoordinator = false
+        )
         {
             var faction = new FactionBehavior();
             var xp = new TroopXpBehavior();
@@ -46,7 +55,9 @@ namespace Retinues.Migration
             starter.AddBehavior(autoJoin);
             starter.AddBehavior(combatAgent);
             starter.AddBehavior(version);
-            starter.AddBehavior(coordinator);
+            if (!deferCoordinator)
+                starter.AddBehavior(coordinator);
+            return coordinator;
         }
     }
 }

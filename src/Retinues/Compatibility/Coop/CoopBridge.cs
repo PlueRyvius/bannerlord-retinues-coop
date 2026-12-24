@@ -68,6 +68,8 @@ namespace Retinues.Compatibility.Coop
             CoopItems.Reset();
             CoopPool.Reset();
             CoopFeats.Reset();
+            CoopCaptains.Reset();
+            CoopBattles.Reset();
             CoopDoctrines.Reset();
             _settingsNoticeShown = false;
             CoopPending.Reset();

@@ -25,6 +25,12 @@ namespace Retinues.Editor.MVC.Pages.Equipment.Controllers
         public static bool Enabled => _preview != null;
 
         /// <summary>
+        /// True when item changes go to the preview of the selected equipment, not to the troop.
+        /// </summary>
+        public static bool IsPreviewing =>
+            _preview != null && ReferenceEquals(State.Equipment?.Base, _source);
+
+        /// <summary>
         /// Ensures the preview clone is still valid for the current selection and disables preview if it is not.
         /// </summary>
         private static bool EnsureValid()

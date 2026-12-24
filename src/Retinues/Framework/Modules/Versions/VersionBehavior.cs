@@ -76,7 +76,11 @@ namespace Retinues.Framework.Modules.Versions
 
                 // v1 → v2 legacy migration: coordinator fires first and sets this static.
                 // Show the migration-specific popup and skip the generic version-change popup.
-                if (!string.IsNullOrEmpty(LegacyMigrationCoordinator.DetectedLegacySaveVersion))
+                // Not on a co-op server: nobody sees a popup there, and the backup below matters.
+                if (
+                    !string.IsNullOrEmpty(LegacyMigrationCoordinator.DetectedLegacySaveVersion)
+                    && !Compatibility.Coop.CoopState.IsServerProcess
+                )
                 {
                     ShowMigrationPopup(
                         currentVersionString,

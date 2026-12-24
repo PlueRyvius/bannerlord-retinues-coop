@@ -15,8 +15,9 @@ namespace Retinues.Behaviors.Unlocks
     internal static class UnlockProgress
     {
         /// <summary>
-        /// Adds each item's progress. Returns the items that became unlocked here (none on a co-op
-        /// player's game, where the server decides).
+        /// Adds each item's progress. Returns the items that became unlocked. On a co-op player's
+        /// game the server decides, so these are the items the reported progress should unlock (for
+        /// the battle results); the unlock itself comes with the server's items.
         /// </summary>
         internal static IReadOnlyList<WItem> Add(
             ItemUnlockNotifier.UnlockMethod method,
@@ -28,8 +29,18 @@ namespace Retinues.Behaviors.Unlocks
 
             if (CoopState.IsClient)
             {
-                CoopItems.Report(method, progress);
-                return [];
+                if (!CoopItems.Report(method, progress))
+                    return [];
+
+                var expected = new List<WItem>();
+                foreach (var (item, amount) in progress)
+                    if (
+                        item?.IsValidEquipment == true
+                        && !item.IsUnlocked
+                        && item.UnlockProgress + amount >= WItem.UnlockThreshold
+                    )
+                        expected.Add(item);
+                return expected;
             }
 
             return Apply(method, progress);

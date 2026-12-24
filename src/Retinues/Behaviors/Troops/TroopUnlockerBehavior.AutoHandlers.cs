@@ -83,5 +83,32 @@ namespace Retinues.Behaviors.Troops
                 Log.Error(ex.ToString());
             }
         }
+
+        /// <summary>
+        /// Co-op server: unlocks kingdom troops when the crown passes to a player's clan (an
+        /// election, an abdication). Single player unlocks them at the next load, but a server can
+        /// run for days without one. While a kingdom is being founded its ruler is not in it yet,
+        /// so nothing happens here and <see cref="OnKingdomCreated"/> unlocks its troops.
+        /// </summary>
+        private void OnRulingClanChanged(Kingdom kingdom, Clan oldRulingClan)
+        {
+            if (!TroopOwners.IsMultiplayer || SkipsCampaignLogicHere)
+                return;
+            if (Safety.Uninstall.UninstallBehavior.IsPrepared)
+                return;
+
+            try
+            {
+                if (!TroopOwners.IsOwnerKingdom(kingdom))
+                    return;
+
+                using (Player.ActAs(kingdom.Leader))
+                    TryUnlockKingdomTroops(Player.Kingdom, fromBootstrap: false);
+            }
+            catch (Exception ex)
+            {
+                Log.Error(ex.ToString());
+            }
+        }
     }
 }

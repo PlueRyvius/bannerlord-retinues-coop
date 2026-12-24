@@ -49,11 +49,12 @@ namespace Retinues.Behaviors.Troops
             if (party == null)
                 return;
 
+            // The doctrines do not exist yet while a new campaign makes its first parties.
             var owner = Patches.PartyDoctrineOwner.Of(party.Base);
-            if (party.IsMilitia && DoctrineCatalog.StalwartMilitia.IsAcquiredBy(owner))
+            if (party.IsMilitia && DoctrineCatalog.StalwartMilitia?.IsAcquiredBy(owner) == true)
                 party.SwapTroops(filter: t => t.IsMilitia);
 
-            if (party.IsVillager && DoctrineCatalog.ArmedPeasantry.IsAcquiredBy(owner))
+            if (party.IsVillager && DoctrineCatalog.ArmedPeasantry?.IsAcquiredBy(owner) == true)
                 party.SwapTroops(filter: t => t.IsVillager);
         }
 

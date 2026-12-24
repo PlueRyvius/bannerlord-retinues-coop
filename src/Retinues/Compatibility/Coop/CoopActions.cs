@@ -97,7 +97,39 @@ namespace Retinues.Compatibility.Coop
             "DeleteLibraryItem",
             "EditLibraryItem",
             "ExportNpcCharactersMod",
+            "OpenManual",
+            "SetShowCrafted",
         };
+
+        /// <summary>
+        /// Edits that in preview mode change only the previewed copy of the equipment.
+        /// </summary>
+        private static readonly HashSet<string> Previewed = new(StringComparer.Ordinal)
+        {
+            "EquipItem",
+            "UnequipItem",
+            PasteAction,
+        };
+
+        private const string CaptainModeAction = "ToggleCaptainMode";
+
+        /// <summary>
+        /// Player's game: whether the action, as the editor stands now, changes only what this game
+        /// shows. Captain mode makes a captain when the troop has none; otherwise it only switches
+        /// between the troop and its captain.
+        /// </summary>
+        private static bool StaysHere(IControllerAction action)
+        {
+            if (Local.Contains(action.Name))
+                return true;
+
+            if (Previewed.Contains(action.Name))
+                return PreviewController.IsPreviewing;
+
+            return action.Name == CaptainModeAction
+                && EditorState.Instance?.Character is { } troop
+                && (troop.IsCaptain || troop.HasCaptain);
+        }
 
         // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ //
         //                     Player's game                      //
@@ -110,12 +142,18 @@ namespace Retinues.Compatibility.Coop
         /// </summary>
         internal static TextObject Gate(IControllerAction action)
         {
-            if (!CoopState.IsClient || action == null || Local.Contains(action.Name))
+            if (!CoopState.IsClient || action == null || StaysHere(action))
                 return null;
 
             var hero = Hero.MainHero;
             switch (EditorState.Instance?.Faction)
             {
+                // A ruler can look at a vassal clan's troops, but not change them.
+                case WClan c when c.Base != null && hero != null && c.Base != hero.Clan:
+                    return L.T(
+                        "coop_own_troops_only",
+                        "In co-op you can edit only the troops of the clan you lead, and your kingdom's as its ruler."
+                    );
                 case WClan c when c.Base != null && hero != null && c.Base.Leader != hero:
                     return L.T(
                         "coop_clan_leader_only",
@@ -137,7 +175,7 @@ namespace Retinues.Compatibility.Coop
             public bool TryBegin(IControllerAction action, object arg, out IDisposable scope)
             {
                 scope = null;
-                if (!CoopState.IsClient || Local.Contains(action.Name))
+                if (!CoopState.IsClient || StaysHere(action))
                     return true;
 
                 if (Off.Contains(action.Name))
@@ -153,6 +191,14 @@ namespace Retinues.Compatibility.Coop
                                 "This is off in co-op; the server's settings apply."
                             )
                     );
+                    return false;
+                }
+
+                // The editor skips an action's reasons while no troop is selected, the gate too.
+                var gated = Gate(action);
+                if (gated != null)
+                {
+                    CoopBridge.Notify(gated.ToString());
                     return false;
                 }
 
@@ -173,7 +219,7 @@ namespace Retinues.Compatibility.Coop
                     CoopBridge.Notify(
                         L.S(
                             "coop_own_troops_only",
-                            "In co-op you can edit only your clan's troops, and your kingdom's as its ruler."
+                            "In co-op you can edit only the troops of the clan you lead, and your kingdom's as its ruler."
                         )
                     );
                     return false;
@@ -197,8 +243,12 @@ namespace Retinues.Compatibility.Coop
                 context.Add(encoded);
                 var name = action.Name;
                 scope = Inquiries.Record(answers =>
-                    CoopBridge.Send(name, [.. context, .. answers])
-                );
+                {
+                    // A cancelled pop-up changed nothing here, so nothing goes to the server, which
+                    // might not ask (an item now in stock needs no purchase) and go ahead.
+                    if (!Inquiries.IsCancelled(answers))
+                        CoopBridge.Send(name, [.. context, .. answers]);
+                });
                 return true;
             }
         }
@@ -295,7 +345,7 @@ namespace Retinues.Compatibility.Coop
             if (!string.IsNullOrEmpty(a[2]))
             {
                 character = WCharacter.Get(a[2]);
-                if (character == null || !faction.Troops.Any(t => t?.StringId == a[2]))
+                if (!IsTroopOf(faction, character))
                     return (
                         false,
                         L.S("coop_troop_not_yours", "That troop is not one of yours on the server.")
@@ -336,20 +386,47 @@ namespace Retinues.Compatibility.Coop
                     return (false, reason.ToString());
 
                 bool ok;
+                bool missed;
                 using (InputHelper.Force(Math.Max(1, ParseInt(a[5], 1))))
                 using (Inquiries.Replay(a.Skip(AnswersStart)))
+                {
                     ok = action.Execute(arg);
+                    missed = Inquiries.ReplayMissedAnswer;
+                }
 
                 var refused = isImport ? ImportRules.TakeRefusal() : null;
                 if (refused != null)
                     return (false, refused.ToString());
 
-                if (!ok)
+                // A question the player's game did not ask counts as cancelled: the edit it made is not
+                // made here, so its game must take the server's troops back.
+                if (!ok || missed)
                     return (false, L.S("coop_edit_not_made", "The server did not make that edit."));
             }
 
             CoopSnapshots.MarkChanged(faction);
             return (true, null);
+        }
+
+        /// <summary>
+        /// Whether a troop is one of the faction's. A captain variant is in no roster, so it
+        /// counts when it is the captain of a troop that is.
+        /// </summary>
+        private static bool IsTroopOf(IBaseFaction faction, WCharacter troop)
+        {
+            if (troop == null)
+                return false;
+
+            var id = troop.StringId;
+            if (troop.IsCaptain)
+            {
+                var owner = troop.CaptainBase;
+                if (owner == null || owner.Captain?.StringId != id)
+                    return false;
+                id = owner.StringId;
+            }
+
+            return faction.Troops.Any(t => t?.StringId == id);
         }
 
         // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ //
