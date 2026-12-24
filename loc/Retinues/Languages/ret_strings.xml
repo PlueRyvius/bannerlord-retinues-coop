@@ -953,9 +953,6 @@
       id="ret_faction_type_clan"
       text="clan" />
     <string
-      id="ret_faction_type_faction"
-      text="faction" />
-    <string
       id="ret_faction_type_kingdom"
       text="kingdom" />
     <string
