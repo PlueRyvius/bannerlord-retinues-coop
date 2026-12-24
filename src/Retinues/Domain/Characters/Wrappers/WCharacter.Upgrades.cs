@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using Retinues.Compatibility.Coop;
 using Retinues.Domain.Characters.Helpers;
 using Retinues.Domain.Characters.Services.Trees;
 using Retinues.Framework.Model.Attributes;
@@ -264,6 +265,11 @@ namespace Retinues.Domain.Characters.Wrappers
             bool updateTargets = true
         )
         {
+            // Co-op: the server works this out and sends it with the troop. A player's game that did
+            // so too could disagree with the server about whether an upgrade takes a horse.
+            if (CoopState.IsClient)
+                return;
+
             var newKey = UpgradeRequirementHelper.ComputeRequiredKeyFromSources(this, sources);
 
             if (UpgradeRequiresItemFromCategoryKey != newKey)

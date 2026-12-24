@@ -316,6 +316,7 @@ sent.
 | A20 | The server built a character model to accept a species change, and a failure was remembered until restart. | Fixed: the server checks only for a matching template troop. Suite `retinues/species` (needs TAOM). |
 | A21 | War Sails (mariner, naval set). | No change needed from reading. Suite `retinues/war-sails` (needs War Sails). |
 | A22 | Adonnay's Troop Changer: a player's game read its own clan as ATC's `player_clan`, so an offer could differ from the server's. | Fixed: read as the server does; `player_clan` and `player_faction` rules do not apply to Coop players. Not tested with ATC. |
+| A23 | Whether an upgrade into a mounted retinue takes a horse: a player's game worked it out itself and could disagree with the server. | Fixed: the server works it out before each send; players' games keep its answer. Suite `retinues/kingdom-ruler`. |
 
 **Covered:** troops of player-owned clans and kingdoms (`CoopSnapshots`, `CoopPending`); editor edits in Player mode
 (`CoopActions`); skill-point pools (`CoopPool`); doctrines and feats (`CoopDoctrines`, `CoopFeats`, including battle

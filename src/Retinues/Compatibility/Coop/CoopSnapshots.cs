@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using System.Xml.Linq;
 using Retinues.Domain;
+using Retinues.Domain.Characters.Helpers;
 using Retinues.Domain.Characters.Wrappers;
 using Retinues.Domain.Factions;
 using Retinues.Domain.Factions.Wrappers;
@@ -208,10 +209,37 @@ namespace Retinues.Compatibility.Coop
 
         private static Captured Capture(IBaseFaction faction)
         {
+            var troops = TroopsOf(faction).ToList();
+            foreach (var troop in troops)
+                RefreshMountRequirement(troop);
+
             var captured = new Captured { Faction = faction.SerializeAll() };
-            foreach (var troop in TroopsOf(faction))
+            foreach (var troop in troops)
                 captured.Troops.Add((troop.StringId, troop.SerializeAll()));
             return captured;
+        }
+
+        /// <summary>
+        /// The horse a mounted retinue's upgrade needs depends on the troops that convert into it,
+        /// and is worked out only when those are looked up (the party screen, the editor), which a
+        /// server rarely does. It would send the answer from before the faction had its own trees.
+        /// Players' games never work it out themselves (WCharacter.UpdateItemRequirementsFromSources).
+        /// </summary>
+        private static void RefreshMountRequirement(WCharacter troop)
+        {
+            try
+            {
+                if (
+                    troop.IsRetinue
+                    && UpgradeRequirementHelper.GetBestBattleMountKey(troop)
+                        != UpgradeItemRequirementKey.None
+                )
+                    troop.RefreshConversionLinks();
+            }
+            catch (Exception e)
+            {
+                Log.Debug($"Co-op: horse requirement of '{troop.StringId}' not refreshed: {e.Message}");
+            }
         }
 
         /// <summary>The whole faction, as a joining player gets it.</summary>
